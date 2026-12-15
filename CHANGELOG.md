@@ -4,6 +4,45 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow Semantic Versioning.
 
+## [1.4.1] - 2026-12-16
+
+The Operator now requires Android 6.0 (API 23) or later. Navigation waits now succeed when the requested app is already in the foreground, and dependency updates addressed security advisories.
+
+### 🤖 Node API & CLI
+
+- **Changed:** Updated the bundled emulator dependency to `@androperator/emulator` 0.3.0.
+- **Fixed:** Updated resolved CLI dependencies to address reported security advisories.
+
+### 📚 Documentation & Website
+
+- **Changed:** Updated published release references for 1.4.0.
+- **Changed:** Updated setup and on-screen log documentation to reflect the Operator's Android 6.0 minimum.
+- **Changed:** Updated the landing site's esbuild dependency.
+- **Fixed:** Clarified that `wait-for-nav --app` checks the foreground app and that callers can wait for a specific element to confirm a screen has loaded.
+- **Fixed:** Updated the landing site's Mermaid dependency and its resolved dependencies to address reported security advisories.
+
+### 📱 Android Operator APK
+
+- **Breaking:** **Changed:** Raised the Operator APK minimum from Android 5.0 (API 21) to Android 6.0 (API 23). Devices on API 21 or 22 require an OS upgrade to install this release.
+- **Changed:** Updated Android runtime libraries and their bundled offline license notices.
+- **Fixed:** Resolved `wait-for-nav --app` on the first observation when the requested app was already in the foreground.
+- **Fixed:** Updated Fastlane build dependencies to address reported security advisories.
+
+Pull requests:
+- [chore(release): finalize 1.4.0 and advance code to 1.4.1](https://github.com/androperator/androperator/pull/485)
+- [fix(android): satisfy navigation wait for foreground package](https://github.com/androperator/androperator/pull/496)
+- [ci: configure dependency security checks](https://github.com/androperator/androperator/pull/497)
+- [chore(deps): bump actions/setup-node from 4.4.0 to 7.2.0](https://github.com/androperator/androperator/pull/516)
+- [chore(deps): bump actions/setup-java from 4.9.1 to 6.3.0](https://github.com/androperator/androperator/pull/513)
+- [chore(deps): bump softprops/action-gh-release from 2.6.2 to 3.0.5](https://github.com/androperator/androperator/pull/515)
+- [chore(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2](https://github.com/androperator/androperator/pull/514)
+- [chore(deps): bump android-actions/setup-android from 3.2.2 to 4.0.4](https://github.com/androperator/androperator/pull/512)
+- [fix(deps): resolve npm, eval, and Fastlane security alerts](https://github.com/androperator/androperator/pull/518)
+- [chore(deps): bump pytest from 9.0.3 to 9.2.0 in /evals](https://github.com/androperator/androperator/pull/520)
+- [chore(deps): bump the npm-minor-and-patch group across 2 directories with 2 updates](https://github.com/androperator/androperator/pull/524)
+- [chore(deps): bump org.json:json from 20240303 to 20260814](https://github.com/androperator/androperator/pull/523)
+- [chore(deps): bump Android library versions](https://github.com/androperator/androperator/pull/526)
+
 ## [1.4.0] - 2026-11-28
 
 The Operator added static wallpaper controls, an in-app accessibility service toggle, and an offline license viewer. Long clicks handled nested controls more reliably, and the CLI updated dependencies to resolve reported security advisories.

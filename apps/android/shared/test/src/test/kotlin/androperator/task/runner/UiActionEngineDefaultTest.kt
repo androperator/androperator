@@ -223,7 +223,6 @@ class UiActionEngineDefaultTest : ActionTest {
             assertEquals("com.example.app", taskScope.openedApps.single())
             assertEquals(1, taskScope.waitForNavigationCallCount)
             assertTrue(taskScope.waitForNavigationCalledAfterOpenApp)
-            assertTrue(taskScope.lastWaitForNavigationAllowAlreadyForeground)
             assertEquals("420", stepResult.data["navigation_elapsed_ms"])
             assertEquals("com.example.app", stepResult.data["resolved_package"])
         }
@@ -299,7 +298,6 @@ class UiActionEngineDefaultTest : ActionTest {
             assertEquals("5000", stepResult.data["navigation_elapsed_ms"])
             assertTrue(stepResult.data["message"]?.contains("foreground") == true)
             assertEquals(1, taskScope.waitForNavigationCallCount)
-            assertTrue(taskScope.lastWaitForNavigationAllowAlreadyForeground)
         }
 
     @Test
@@ -2111,7 +2109,6 @@ private class RecordingTaskScope(
     var logUiTreeCount: Int = 0
     var waitForNavigationCallCount: Int = 0
     var waitForNavigationCalledAfterOpenApp: Boolean = false
-    var lastWaitForNavigationAllowAlreadyForeground: Boolean = false
 
     override suspend fun openApp(
         applicationId: String,
@@ -2151,11 +2148,9 @@ private class RecordingTaskScope(
         expectedPackage: String?,
         expectedNode: NodeMatcher?,
         timeoutMs: Long,
-        allowAlreadyForeground: Boolean,
     ): WaitForNavigationResult {
         waitForNavigationCallCount += 1
         waitForNavigationCalledAfterOpenApp = openedApps.isNotEmpty()
-        lastWaitForNavigationAllowAlreadyForeground = allowAlreadyForeground
         return waitForNavigationResult
     }
 

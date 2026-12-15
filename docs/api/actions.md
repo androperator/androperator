@@ -1333,12 +1333,9 @@ Example:
 Semantics:
 
 - at least one navigation target must be present
-- a package-only wait requires evidence of a package transition after the wait
-  begins; an already-foreground package alone does not satisfy it
-- `expectedNode` can independently satisfy the wait: package and node use OR,
-  not AND. For content readiness use `wait_for_node` and verify the destination
-- `open_app` already waits for its package, including an already-foreground app;
-  do not append a redundant package-only navigation wait
+- a matching foreground package satisfies `expectedPackage` on any check, including the first
+- a matching `expectedNode` independently satisfies the wait. Use `wait_for_node` for content readiness
+- `open_app` already checks foreground readiness unless asked to skip the wait
 - the CLI builder inflates execution timeout to `max(timeoutMs + 5000, 30000)`
 
 Success data:

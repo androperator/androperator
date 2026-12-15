@@ -21,8 +21,8 @@ This page focuses on composition. For full per-action parameter rules, use [Acti
 already-foreground app. It does not prove destination content is loaded.
 `open_uri` dispatches the URI without that content guarantee. Observe the result;
 if a known destination element is still loading, wait for that node and observe
-again. Do not append a package-only `wait_for_navigation` after a completed
-launch or a same-package click.
+again. A package-only wait checks which app is foreground. Use a destination
+node to check readiness after a same-package click.
 
 ```bash
 androperator open com.android.settings --device <device_serial>
@@ -197,7 +197,7 @@ What Node validates versus what it does not:
 
 What to verify after `open_uri`:
 
-- wait for a justified destination node when needed; package-only waits require transition evidence
+- wait for a destination node when you need to verify content readiness
 - use `snapshot` to confirm the actual screen reached
 
 Error cases:
@@ -209,11 +209,10 @@ Error cases:
 <a id="wait-for-navigation"></a>
 ## `wait_for_navigation`
 
-`wait_for_navigation` is a transition/node wait. A package already foreground
-when the wait begins does not satisfy a package-only wait without an observed
-package change. A matching `expectedNode` independently satisfies the wait;
-package and node are OR conditions, not a combined assertion. For in-app content
-readiness, prefer `wait_for_node`.
+`wait_for_navigation` succeeds when the foreground package matches
+`expectedPackage` or a node matches `expectedNode`. A target package already in
+the foreground can satisfy the first check. For in-app content readiness, use
+`wait_for_node`.
 
 CLI aliases accepted for agent-first ergonomics:
 
@@ -225,7 +224,7 @@ Current public parameters:
 
 | Field | Valid values | Meaning |
 | --- | --- | --- |
-| `expectedPackage` | optional non-blank string, `<= 512` characters | wait for evidence of transition to that foreground package |
+| `expectedPackage` | optional non-blank string, `<= 512` characters | wait until that package is foreground |
 | `expectedNode` | optional `NodeMatcher` | wait until a target node is present |
 | `timeoutMs` | required number, `> 0`, `<= 30000` | wait window for navigation confirmation |
 
@@ -304,7 +303,7 @@ Validated execution excerpt (no device dispatch):
 }
 ```
 
-Standalone navigation-wait success excerpt (when its transition or node condition
+Standalone navigation-wait success excerpt (when its package or node condition
 was satisfied):
 
 ```json

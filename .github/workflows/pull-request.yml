@@ -95,7 +95,9 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-37.0"
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-37.0
 
       - name: Assemble debug APKs
         run: ./gradlew :app:assembleDebug :apps:android:app-conformance:assembleDebug

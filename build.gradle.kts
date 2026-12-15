@@ -24,8 +24,8 @@ extra.apply {
 
 buildscript {
     extra.apply {
-        set("compileSdkVersion", 35)
-        set("minSdkVersion", 21)
+        set("compileSdkVersion", 37)
+        set("minSdkVersion", 23)
         set("targetSdkVersion", 35)
 
         set("librariesPath", "libraries")
@@ -190,7 +190,7 @@ fun addCommonConfigurationForAndroidModules(project: Project) {
 
             compileSdk = project.rootProject.extra["compileSdkVersion"] as Int
             defaultConfig {
-                minSdk = project.rootProject.extra["minSdkVersion"] as Int
+                minSdk = maxOf(minSdk ?: 0, project.rootProject.extra["minSdkVersion"] as Int)
                 targetSdk = project.rootProject.extra["targetSdkVersion"] as Int
                 vectorDrawables.useSupportLibrary = true
                 testApplicationId = "com.actionlauncher.test"

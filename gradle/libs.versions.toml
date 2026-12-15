@@ -1,11 +1,11 @@
 [versions]
 # Define the dependency versions
-kotlin = "2.1.10"
-kotlinCoroutines = "1.10.2"
+kotlin = "2.5.0"
+kotlinCoroutines = "1.11.0"
 kotlinDateTime = "0.6.1"
 kotlinSerializationJson = "1.8.1"
 
-androidGradlePlugin = "9.1.0"
+androidGradlePlugin = "9.5.3"
 # Code quality tools
 ktlint = "1.5.0"
 ktlintGradlePlugin = "12.1.2"
@@ -13,7 +13,7 @@ detekt = "1.23.8"
 spotless = "6.25.0"
 
 androidxTestCore = "1.5.0"
-annotation = "1.7.0"
+annotation = "1.11.0"
 appCompat = "1.6.1"
 archTestCore = "2.2.0"
 browserExtension = "1.6.0"
@@ -23,7 +23,7 @@ compose = "1.7.5"
 composeUi = "1.7.5"
 composeActivity = "1.9.3"
 espresso = "3.5.1"
-koin = "3.5.6"
+koin = "4.2.2"
 ksp = "2.1.10-1.0.31"
 lifecycle = "2.6.2"
 lifecycleExtensions = "2.2.0"
@@ -59,7 +59,7 @@ androidx_lifecycle_runtime = { module = "androidx.lifecycle:lifecycle-runtime", 
 androidx_lifecycle_runtime_compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx_lifecycle_service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "lifecycle" }
 androidx_lifecycle_viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycle" }
-androidx_navigation_compose = { module = "androidx.navigation:navigation-compose", version = "2.8.5" }
+androidx_navigation_compose = { module = "androidx.navigation:navigation-compose", version = "2.10.2" }
 androidx_test_core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 androidx_test_espresso_contrib = { module = "androidx.test.espresso:espresso-contrib", version.ref = "espresso" }
 androidx_test_espresso_core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }

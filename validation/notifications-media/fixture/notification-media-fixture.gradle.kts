@@ -4,10 +4,10 @@ plugins {
 
 android {
     namespace = "androperator.fixture.media"
-    compileSdk = 35
+    compileSdk = rootProject.extra["compileSdkVersion"] as Int
     defaultConfig {
         applicationId = "com.androperator.fixture.media"
-        minSdk = 21
+        minSdk = rootProject.extra["minSdkVersion"] as Int
         targetSdk = 35
         versionCode = 1
         versionName = "1"

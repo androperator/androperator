@@ -27,7 +27,7 @@ python3 validation/notifications-media/first-unlock.py --device <device_serial> 
 
 Requirements: adb, Python 3, ffmpeg with H.264/AAC encoders, and a controlled
 emulator without an existing credential. The extended speed proof requires API
-23+; offline service tests cover API 21 and 28. The first-unlock proof reboots the
+23+; offline service tests cover API 23 and 28. The first-unlock proof reboots the
 selected emulator and requires a platform with credential-encrypted user storage.
 Both credential tests remove their temporary PIN in cleanup. The locked matrix
 also restores the original accessibility settings.
@@ -82,8 +82,7 @@ Android rejects immutable RemoteInput notification actions. Other fixture button
 remain immutable. Replies are never sent. Actual seeks use SEEK_CLOSEST on API
 26+; older fixture platforms use their available seek operation and may round to
 keyframes. API 26 cannot expose the API 31 authentication-required flag, so that
-case is covered live on API 36. API 21 listener compatibility remains a release
-follow-up; offline API 21/28 tests do not satisfy it.
+case is covered live on API 36. The operator requires API 23 or later.
 
 Offline regressions run in normal Node/Android CI, including safe positions,
 whole-execution readiness, exact advertised-intent handles, canceled/input

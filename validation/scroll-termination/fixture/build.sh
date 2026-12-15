@@ -6,8 +6,8 @@ output=${1:?Usage: build.sh /absolute/output.apk}
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-platform="$sdk/platforms/android-35/android.jar"
-build_tools="$sdk/build-tools/35.0.0"
+platform="$sdk/platforms/android-37.0/android.jar"
+build_tools=$(bash "$source_dir/../../android-build-tools.sh" "$sdk")
 javac --release 8 -cp "$platform" -d "$build" "$source_dir/ScrollTerminationActivity.java"
 "$build_tools/d8" --min-api 28 --lib "$platform" --output "$build" "$build/com/androperator/scrollfixture/"*.class
 "$build_tools/aapt2" link -I "$platform" --manifest "$source_dir/AndroidManifest.xml" -o "$build/unsigned.apk"

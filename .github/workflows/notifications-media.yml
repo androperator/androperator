@@ -21,6 +21,7 @@ jobs:
           npm --prefix apps/node ci
           npm --prefix apps/node run build
           node --test apps/node/dist/test/unit/notificationMedia.test.js
+          sdkmanager "platforms;android-37.0"
           ./gradlew :app:assembleDebug :notification-media-fixture:assembleDebug :shared:core:toolkit:testDebugUnitTest :shared:data:operator:testDebugUnitTest
       - name: Enable KVM
         run: |

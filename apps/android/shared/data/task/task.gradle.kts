@@ -6,10 +6,10 @@ plugins {
 
 android {
     namespace = "androperator.task"
-    compileSdk = 35
+    compileSdk = rootProject.extra["compileSdkVersion"] as Int
 
     defaultConfig {
-        minSdk = 21
+        minSdk = rootProject.extra["minSdkVersion"] as Int
     }
 
     compileOptions {

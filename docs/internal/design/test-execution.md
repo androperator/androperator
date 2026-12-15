@@ -10,6 +10,11 @@ Install Node dependencies with `npm --prefix apps/node ci` first. Prerequisites
 are Node 24+, Python 3.11+, uv, JDK 17, and the Android SDK configured for Gradle.
 The runner does not install host tools. Gradle and uv may download dependencies.
 
+Install `platforms;android-37.0` and stable Android SDK Build Tools for the
+Android suite. Fixture scripts use the newest complete stable Build Tools
+installation. Pull-request CI assembles the operator and conformance debug
+APKs before running the suite.
+
 Select one or more suites with repeated `--suite` options:
 
 | Suite | Coverage |

@@ -3,7 +3,6 @@ package action.context
 import action.annotation.ColorInt
 import action.log.Log
 import action.string.StringRepository
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -212,9 +211,7 @@ fun Context.openSystemAlertWindowPermissionSettings(
             toast = toast(ResourcesR.string.grant_system_alert_window_permission_toast)
             startActivity(
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                    if (this !is Activity) {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     if (usePackageUri) {
                         data = packageUri()
                     }

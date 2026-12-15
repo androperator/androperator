@@ -20,13 +20,14 @@ jobs:
         run: |
           npm --prefix apps/node ci
           npm --prefix apps/node run build
-          sdkmanager "build-tools;35.0.0"
+          sdkmanager "platforms;android-37.0"
           ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Offline assertions and packaged service declarations
         run: |
           node --test apps/node/dist/test/unit/query.test.js apps/node/dist/test/unit/mcpHelpers.test.js apps/node/dist/test/integration/mcp.test.js
           python3 -m unittest discover -s validation/sensitive-hierarchy-access -p 'test_*.py'
-          python3 validation/sensitive-hierarchy-access/check-apk.py --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2" apps/android/app/build/outputs/apk/debug/app-debug.apk apps/android/app/build/outputs/apk/release/app-release.apk
+          build_tools=$(bash validation/android-build-tools.sh "$ANDROID_HOME")
+          python3 validation/sensitive-hierarchy-access/check-apk.py --aapt2 "$build_tools/aapt2" apps/android/app/build/outputs/apk/debug/app-debug.apk apps/android/app/build/outputs/apk/release/app-release.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

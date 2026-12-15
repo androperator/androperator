@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [21, 28])
+@Config(sdk = [23, 28])
 class NotificationMediaServiceTest {
     private lateinit var context: Context
     private lateinit var listener: NotificationListenerService

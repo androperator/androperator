@@ -6,10 +6,10 @@ plugins {
 android {
     namespace = "action.devicepackage"
     testNamespace = "action.devicepackage.test"
-    compileSdk = 35
+    compileSdk = rootProject.extra["compileSdkVersion"] as Int
 
     defaultConfig {
-        minSdk = 21
+        minSdk = rootProject.extra["minSdkVersion"] as Int
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

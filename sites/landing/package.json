@@ -8,8 +8,8 @@
     "test": "node --test ../../validation/landing/*.test.mjs"
   },
   "dependencies": {
-    "esbuild": "^0.25.12",
-    "markdown-it": "15.0.2",
+    "esbuild": "^0.28.2",
+    "markdown-it": "15.0.3",
     "mermaid": "^11.17.2"
   }
 }

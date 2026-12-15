@@ -1,6 +1,6 @@
 [versions]
 # Define the dependency versions
-kotlin = "2.1.10"
+kotlin = "2.5.0"
 kotlinCoroutines = "1.10.2"
 kotlinDateTime = "0.6.1"
 kotlinSerializationJson = "1.8.1"

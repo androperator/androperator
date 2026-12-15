@@ -41,7 +41,7 @@ buildscript {
     dependencies {
         classpath(libs.android.gradlePlugin)
         classpath(libs.kotlin.gradlePlugin)
-        classpath("org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.1.10")
+        classpath("org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.5.0")
         classpath(libs.compose.compiler.gradlePlugin)
 
         // Code quality tools

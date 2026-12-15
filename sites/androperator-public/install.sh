@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# install.sh (v1.4.0)
+# install.sh (v1.4.1)
 # One-command installation for Androperator CLI and environment.
 # Target: macOS and Linux (Ubuntu/Debian/Arch).
 

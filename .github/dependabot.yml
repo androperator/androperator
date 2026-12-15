@@ -1,0 +1,44 @@
+version: 2
+updates:
+  # Cooldowns apply to routine version updates. Security fixes can open immediately.
+  - package-ecosystem: npm
+    directories:
+      - /apps/node
+      - /sites/landing
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: bundler
+    directory: /apps/android
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: uv
+    directory: /evals
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3

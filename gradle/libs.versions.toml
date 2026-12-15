@@ -13,7 +13,7 @@ detekt = "1.23.8"
 spotless = "6.25.0"
 
 androidxTestCore = "1.5.0"
-annotation = "1.7.0"
+annotation = "1.11.0"
 appCompat = "1.6.1"
 archTestCore = "2.2.0"
 browserExtension = "1.6.0"

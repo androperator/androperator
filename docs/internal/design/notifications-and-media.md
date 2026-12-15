@@ -262,11 +262,12 @@ API 26, so assuming 60000 would misclassify a valid seek as out of range.
 
 ## Remaining release and player limits
 
-N2 feature acceptance is complete locally. Live API 21 listener binding, reads and
-pause/play remain an explicit V1 follow-up; API 26/36 evidence and offline tests
-do not waive it. Release-package validation with com.androperator.operator,
-release notes, transport-release gates, publication and version follow-up remain
-owned by the v0.11 release plan. This batch used the development package only.
+N2 feature acceptance was completed locally using the development package.
+The v0.11 plan tracked live API 21 listener binding, reads, and pause/play as
+follow-up work. The current Operator requires API 23 or later, so that API 21
+follow-up is retired. The v0.11 plan separately tracked release-package
+validation with com.androperator.operator, release notes, transport gates,
+publication, and version follow-up.
 
 Real browser compatibility remains supported by the separate N1 evidence above;
 N2 seeking/buttons were proven with the independent fixture, not every third-party
@@ -399,10 +400,10 @@ transitions occur outside the measured commands. Direct mixed media/UI and
 media/notification-mutation lists are rejected in both orders while locked/on
 and locked/off, with no steps, control-counter change or power transition.
 
-Live API 21 compatibility, release-package acceptance and V1-V3 release work
-remain prerequisites owned by the release plan. This batch does not claim every
-OEM/Doze policy or third-party player's behavior, Direct Boot support, physical
-YouTube seeking, or PiP-window persistence.
+This batch used the development package. The release plan separately tracked
+release-package acceptance and V1-V3 release work. OEM/Doze policies,
+third-party player behavior, Direct Boot, physical YouTube seeking, and
+PiP-window persistence were outside the scope of this batch.
 
 ## Bounded report observation
 

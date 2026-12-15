@@ -422,16 +422,11 @@ class TaskScopeDefault(
         expectedPackage: String?,
         expectedNode: NodeMatcher?,
         timeoutMs: Long,
-        allowAlreadyForeground: Boolean,
     ): WaitForNavigationResult {
         val started = TimeSource.Monotonic.markNow()
         var lastPackage: String? = null
         fun elapsedMs() = started.elapsedNow().inWholeMilliseconds
         fun timedOut() = WaitForNavigationResult(false, lastPackage, elapsedMs())
-        kotlin.coroutines.coroutineContext.ensureExecutionActive()
-        val initialPackage = uiTreeInspector.getCurrentWindowMetadata()?.foregroundPackage
-        var observedDifferentPackage = false
-
         while (true) {
             kotlin.coroutines.coroutineContext.ensureExecutionActive()
             if (elapsedMs() >= timeoutMs) return timedOut()
@@ -439,12 +434,7 @@ class TaskScopeDefault(
             lastPackage = windowMetadata?.foregroundPackage
             kotlin.coroutines.coroutineContext.ensureExecutionActive()
             if (elapsedMs() >= timeoutMs) return timedOut()
-            if (initialPackage != null && lastPackage != null && lastPackage != initialPackage) {
-                observedDifferentPackage = true
-            }
-
-            if (shouldSatisfyExpectedPackage(expectedPackage, initialPackage, lastPackage,
-                    observedDifferentPackage, allowAlreadyForeground)) {
+            if (expectedPackage != null && lastPackage == expectedPackage) {
                 return WaitForNavigationResult(true, lastPackage, elapsedMs())
             }
 
@@ -471,25 +461,4 @@ class TaskScopeDefault(
         Log.d("$TAG UI operations completed")
         return result
     }
-}
-
-private fun shouldSatisfyExpectedPackage(
-    expectedPackage: String?,
-    initialPackage: String?,
-    currentPackage: String?,
-    observedDifferentPackage: Boolean,
-    allowAlreadyForeground: Boolean,
-): Boolean {
-    if (expectedPackage == null || currentPackage != expectedPackage) {
-        return false
-    }
-    if (allowAlreadyForeground) {
-        return true
-    }
-    // If initial package metadata was unavailable we cannot confirm a transition
-    // occurred; require observing a package change as evidence.
-    if (initialPackage == null) {
-        return observedDifferentPackage
-    }
-    return initialPackage != expectedPackage || observedDifferentPackage
 }

@@ -26,7 +26,7 @@ class AgentCommandExecutorDiagnosticsTest {
         try {
             var backCalls = 0
             val scope = object : TaskScope by TaskScopeNoOp() {
-                override suspend fun waitForNavigation(expectedPackage: String?, expectedNode: NodeMatcher?, timeoutMs: Long, allowAlreadyForeground: Boolean): WaitForNavigationResult {
+                override suspend fun waitForNavigation(expectedPackage: String?, expectedNode: NodeMatcher?, timeoutMs: Long): WaitForNavigationResult {
                     Thread.sleep(80) // The cooperative timeout cannot run on this dispatcher.
                     return WaitForNavigationResult(true, "com.example.target", 80)
                 }

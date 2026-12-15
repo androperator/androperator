@@ -56,7 +56,7 @@ Labels and layout vary by device. Substitute selectors from current evidence.
 readiness. After a same-package click, observe the destination; if content is
 still loading, use `wait --text <observed_destination_label> --timeout 5000` and
 observe again. A label already present before the action proves no transition.
-Do not add a package-only `wait-for-nav` after a completed launch or in-app click.
+A package-only `wait-for-nav` can succeed as soon as the target app is foreground.
 See [navigation semantics](api/navigation.md#wait-for-navigation).
 
 | Need | Observation | Limit |

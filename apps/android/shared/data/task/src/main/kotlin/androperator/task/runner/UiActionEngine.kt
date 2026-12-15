@@ -216,7 +216,6 @@ class UiActionEngineDefault(
             expectedPackage = action.applicationId,
             expectedNode = null,
             timeoutMs = action.navigationTimeoutMs,
-            allowAlreadyForeground = true,
         )
 
         if (!navigationResult.success) {

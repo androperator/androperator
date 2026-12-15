@@ -45,7 +45,7 @@ class TaskRegressionFixesTest : ActionTest {
         val ui = TaskUiScopeDefault(inspector, IdentityUiTreeFilterer, unusedProxy(), unusedProxy(), backgroundScope)
         val scope = TaskScopeDefault(unusedProxy(), unusedProxy(), unusedProxy(), inspector,
             IdentityUiTreeFilterer, unusedProxy(), ui, unusedProxy(), backgroundScope)
-        val result = scope.waitForNavigation(null, NodeMatcher(textEquals = "Target"), 20, false)
+        val result = scope.waitForNavigation(null, NodeMatcher(textEquals = "Target"), 20)
         assertFalse(result.success)
         assertTrue(result.elapsedMs >= 20)
     }
@@ -53,15 +53,14 @@ class TaskRegressionFixesTest : ActionTest {
     @Test
     fun `navigation rejects matching package metadata returned after its deadline`() = actionTest {
         val inspector = object : UiTreeInspector by SequenceUiTreeInspector(listOf(null)) {
-            private var calls = 0
             override suspend fun getCurrentWindowMetadata(): UiWindowMetadata {
-                if (calls++ > 0) Thread.sleep(60)
+                Thread.sleep(60)
                 return UiWindowMetadata(foregroundPackage = "com.example.target")
             }
         }
         val scope = TaskScopeDefault(unusedProxy(), unusedProxy(), unusedProxy(), inspector,
             IdentityUiTreeFilterer, unusedProxy(), unusedProxy(), unusedProxy(), backgroundScope)
-        val result = scope.waitForNavigation("com.example.target", null, 20, true)
+        val result = scope.waitForNavigation("com.example.target", null, 20)
         assertFalse(result.success)
     }
 
@@ -86,7 +85,7 @@ class TaskRegressionFixesTest : ActionTest {
     )
 
     @Test
-    fun `wait_for_navigation times out when target package never changes`() =
+    fun `wait_for_navigation times out when the foreground package never matches`() =
         actionTest {
             val taskScope =
                 TaskScopeDefault(
@@ -96,9 +95,7 @@ class TaskRegressionFixesTest : ActionTest {
                     uiTreeInspector =
                         SequenceUiTreeInspector(
                             listOf(
-                                UiWindowMetadata(foregroundPackage = "com.android.settings"),
-                                UiWindowMetadata(foregroundPackage = "com.android.settings"),
-                                UiWindowMetadata(foregroundPackage = "com.android.settings"),
+                                UiWindowMetadata(foregroundPackage = "com.android.chrome"),
                             ),
                         ),
                     uiTreeFilterer = IdentityUiTreeFilterer,
@@ -119,10 +116,11 @@ class TaskRegressionFixesTest : ActionTest {
             advanceUntilIdle()
 
             assertFalse(result.await().success)
+            assertEquals("com.android.chrome", result.await().lastPackage)
         }
 
     @Test
-    fun `wait_for_navigation succeeds after package changes away and back`() =
+    fun `wait_for_navigation succeeds when the foreground package changes to the target`() =
         actionTest {
             val taskScope =
                 TaskScopeDefault(
@@ -132,7 +130,6 @@ class TaskRegressionFixesTest : ActionTest {
                     uiTreeInspector =
                         SequenceUiTreeInspector(
                             listOf(
-                                UiWindowMetadata(foregroundPackage = "com.android.settings"),
                                 UiWindowMetadata(foregroundPackage = "com.android.chrome"),
                                 UiWindowMetadata(foregroundPackage = "com.android.settings"),
                             ),
@@ -277,11 +274,8 @@ class TaskRegressionFixesTest : ActionTest {
         }
 
     @Test
-    fun `wait_for_navigation times out when initial package metadata is null and target is already current`() =
+    fun `wait_for_navigation succeeds when the first available foreground metadata matches`() =
         actionTest {
-            // Bug: when initialPackage is null, shouldSatisfyExpectedPackage would
-            // evaluate `null != expectedPackage` as true and return success immediately.
-            // Correct behaviour: require a confirmed package change (observedDifferentPackage).
             val taskScope =
                 TaskScopeDefault(
                     appsRepository = unusedProxy(),
@@ -290,9 +284,7 @@ class TaskRegressionFixesTest : ActionTest {
                     uiTreeInspector =
                         SequenceUiTreeInspector(
                             listOf(
-                                // First poll: metadata unavailable (null)
                                 null,
-                                // Subsequent polls: package matches target but no transition observed
                                 UiWindowMetadata(foregroundPackage = "com.android.settings"),
                                 UiWindowMetadata(foregroundPackage = "com.android.settings"),
                             ),
@@ -314,11 +306,11 @@ class TaskRegressionFixesTest : ActionTest {
 
             advanceUntilIdle()
 
-            assertFalse(result.await().success)
+            assertTrue(result.await().success)
         }
 
     @Test
-    fun `wait_for_navigation succeeds for already foreground open_app when allowed`() =
+    fun `wait_for_navigation succeeds when the target is already in the foreground`() =
         actionTest {
             val taskScope =
                 TaskScopeDefault(
@@ -344,7 +336,6 @@ class TaskRegressionFixesTest : ActionTest {
                     expectedPackage = "com.android.settings",
                     expectedNode = null,
                     timeoutMs = 500,
-                    allowAlreadyForeground = true,
                 )
 
             assertTrue(result.success)

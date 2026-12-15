@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "androperator.conformance"
-    compileSdk = 35
+    compileSdk = rootProject.extra["compileSdkVersion"] as Int
 
     defaultConfig {
         applicationId = "com.androperator.conformance"

@@ -20,7 +20,7 @@ jobs:
         run: |
           npm --prefix apps/node ci
           npm --prefix apps/node run build
-          sdkmanager "build-tools;35.0.0"
+          sdkmanager "build-tools;35.0.0" "platforms;android-37.0"
           ./gradlew :app:assembleDebug :app:assembleRelease
       - name: Offline assertions and packaged service declarations
         run: |

@@ -11,9 +11,9 @@ Get from an empty host to a first successful `androperator snapshot` with one de
 | Node.js | v24+ | `node -v` |
 | Java | 17 or 21 | `java -version` |
 | adb | On `PATH` | `adb version` |
-| Android target | One device or emulator visible to adb | `androperator devices` |
+| Android target | Android 6.0 (API 23) or later, with the device or emulator visible to adb | `androperator devices` and `adb -s <device_serial> shell getprop ro.build.version.sdk` |
 
-**Java note:** The installer provisions Java 17 automatically on supported platforms (macOS with Homebrew, Ubuntu/Debian, Arch). Java 17 or 21 is required as the host JDK for Android builds (AGP 8.x requirement). The Android Gradle build compiles Java and Kotlin with Java 17 settings; device compatibility is handled by Android's DEX pipeline, not by targeting an older bytecode level.
+**Java note:** The installer provisions Java 17 automatically on supported platforms (macOS with Homebrew, Ubuntu/Debian, Arch). The Android Gradle Plugin requires JDK 17 or later. The Android Gradle build compiles Java and Kotlin with Java 17 settings, then converts the compiled code to Android DEX.
 
 ## Agent-directed setup
 

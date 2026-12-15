@@ -68,10 +68,10 @@ class LicenseInventoryTest(unittest.TestCase):
                 if content is not None:
                     (texts / 'Apache-2.0.txt').write_text(content)
                 with self.assertRaises((ValueError, FileNotFoundError)):
-                    GENERATOR.render(['androidx.activity:activity:1.9.3'], self.metadata, texts)
+                    GENERATOR.render(['androidx.activity:activity:1.12.4'], self.metadata, texts)
 
     def test_metadata_text_is_escaped(self):
-        coordinate = 'androidx.activity:activity:1.9.3'
+        coordinate = 'androidx.activity:activity:1.12.4'
         self.metadata['modules'][coordinate]['name'] = '<script>bad</script>'
         rendered = GENERATOR.render([coordinate], self.metadata, self.texts)
         self.assertIn('&lt;script&gt;bad&lt;/script&gt;', rendered)

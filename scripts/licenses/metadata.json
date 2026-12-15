@@ -1,25 +1,25 @@
 {
   "modules": {
-    "androidx.activity:activity-compose:1.9.3": {
+    "androidx.activity:activity-compose:1.12.4": {
       "name": "Activity Compose",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.9.3/activity-compose-1.9.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.12.4/activity-compose-1.12.4.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.activity:activity-ktx:1.9.3": {
+    "androidx.activity:activity-ktx:1.12.4": {
       "name": "Activity Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.9.3/activity-ktx-1.9.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity-ktx/1.12.4/activity-ktx-1.12.4.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.activity:activity:1.9.3": {
+    "androidx.activity:activity:1.12.4": {
       "name": "Activity",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.9.3/activity-1.9.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.12.4/activity-1.12.4.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -32,34 +32,34 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.annotation:annotation-jvm:1.8.1": {
+    "androidx.annotation:annotation-jvm:1.11.0": {
       "name": "Annotation",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.1/annotation-jvm-1.8.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.11.0/annotation-jvm-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.annotation:annotation:1.8.1": {
+    "androidx.annotation:annotation:1.11.0": {
       "name": "Annotation",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.8.1/annotation-1.8.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.11.0/annotation-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.appcompat:appcompat-resources:1.6.1": {
+    "androidx.appcompat:appcompat-resources:1.7.1": {
       "name": "Android Resources Library",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.6.1/appcompat-resources-1.6.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.7.1/appcompat-resources-1.7.1.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.appcompat:appcompat:1.6.1": {
+    "androidx.appcompat:appcompat:1.7.1": {
       "name": "Android AppCompat Library",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.6.1/appcompat-1.6.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.7.1/appcompat-1.7.1.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -96,26 +96,26 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.collection:collection-jvm:1.4.4": {
+    "androidx.collection:collection-jvm:1.5.0": {
       "name": "collections",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.4.4/collection-jvm-1.4.4.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.5.0/collection-jvm-1.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.collection:collection-ktx:1.4.4": {
+    "androidx.collection:collection-ktx:1.5.0": {
       "name": "Collections Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.4.4/collection-ktx-1.4.4.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-ktx/1.5.0/collection-ktx-1.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.collection:collection:1.4.4": {
+    "androidx.collection:collection:1.5.0": {
       "name": "collections",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.4.4/collection-1.4.4.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.5.0/collection-1.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -264,130 +264,146 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.runtime:runtime-android:1.7.5": {
+    "androidx.compose.runtime:runtime-android:1.9.2": {
       "name": "Compose Runtime",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.7.5/runtime-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.9.2/runtime-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.runtime:runtime-saveable-android:1.7.5": {
+    "androidx.compose.runtime:runtime-annotation-android:1.9.2": {
+      "name": "Compose Runtime Annotation",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation-android/1.9.2/runtime-annotation-android-1.9.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.compose.runtime:runtime-annotation:1.9.2": {
+      "name": "Compose Runtime Annotation",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-annotation/1.9.2/runtime-annotation-1.9.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.compose.runtime:runtime-saveable-android:1.9.2": {
       "name": "Compose Saveable",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.7.5/runtime-saveable-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.9.2/runtime-saveable-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.runtime:runtime-saveable:1.7.5": {
+    "androidx.compose.runtime:runtime-saveable:1.9.2": {
       "name": "Compose Saveable",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.7.5/runtime-saveable-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.9.2/runtime-saveable-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.runtime:runtime:1.7.5": {
+    "androidx.compose.runtime:runtime:1.9.2": {
       "name": "Compose Runtime",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.7.5/runtime-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.9.2/runtime-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-android:1.7.5": {
+    "androidx.compose.ui:ui-android:1.9.2": {
       "name": "Compose UI",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.7.5/ui-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.9.2/ui-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-geometry-android:1.7.5": {
+    "androidx.compose.ui:ui-geometry-android:1.9.2": {
       "name": "Compose Geometry",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.7.5/ui-geometry-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.9.2/ui-geometry-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-geometry:1.7.5": {
+    "androidx.compose.ui:ui-geometry:1.9.2": {
       "name": "Compose Geometry",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry/1.7.5/ui-geometry-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry/1.9.2/ui-geometry-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-graphics-android:1.7.5": {
+    "androidx.compose.ui:ui-graphics-android:1.9.2": {
       "name": "Compose Graphics",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.7.5/ui-graphics-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.9.2/ui-graphics-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-graphics:1.7.5": {
+    "androidx.compose.ui:ui-graphics:1.9.2": {
       "name": "Compose Graphics",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics/1.7.5/ui-graphics-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics/1.9.2/ui-graphics-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-text-android:1.7.5": {
+    "androidx.compose.ui:ui-text-android:1.9.2": {
       "name": "Compose UI Text",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.7.5/ui-text-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.9.2/ui-text-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-text:1.7.5": {
+    "androidx.compose.ui:ui-text:1.9.2": {
       "name": "Compose UI Text",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.7.5/ui-text-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.9.2/ui-text-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-unit-android:1.7.5": {
+    "androidx.compose.ui:ui-unit-android:1.9.2": {
       "name": "Compose Unit",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.7.5/ui-unit-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.9.2/ui-unit-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-unit:1.7.5": {
+    "androidx.compose.ui:ui-unit:1.9.2": {
       "name": "Compose Unit",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit/1.7.5/ui-unit-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit/1.9.2/ui-unit-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-util-android:1.7.5": {
+    "androidx.compose.ui:ui-util-android:1.9.2": {
       "name": "Compose Util",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.7.5/ui-util-android-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.9.2/ui-util-android-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui-util:1.7.5": {
+    "androidx.compose.ui:ui-util:1.9.2": {
       "name": "Compose Util",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.7.5/ui-util-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.9.2/ui-util-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.compose.ui:ui:1.7.5": {
+    "androidx.compose.ui:ui:1.9.2": {
       "name": "Compose UI",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.7.5/ui-1.7.5.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.9.2/ui-1.9.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -400,18 +416,26 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.core:core-ktx:1.13.1": {
+    "androidx.core:core-ktx:1.16.0": {
       "name": "Core Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.13.1/core-ktx-1.13.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.16.0/core-ktx-1.16.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.core:core:1.13.1": {
+    "androidx.core:core-viewtree:1.0.0": {
+      "name": "androidx.core:core-viewtree",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.core:core:1.16.0": {
       "name": "Core",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.13.1/core-1.13.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.16.0/core-1.16.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -448,34 +472,34 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.emoji2:emoji2-views-helper:1.3.0": {
+    "androidx.emoji2:emoji2-views-helper:1.4.0": {
       "name": "Android Emoji2 Compat view helpers",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.3.0/emoji2-views-helper-1.3.0.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.4.0/emoji2-views-helper-1.4.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.emoji2:emoji2:1.3.0": {
+    "androidx.emoji2:emoji2:1.4.0": {
       "name": "Android Emoji2 Compat",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.3.0/emoji2-1.3.0.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.4.0/emoji2-1.4.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.fragment:fragment-ktx:1.6.2": {
+    "androidx.fragment:fragment-ktx:1.8.9": {
       "name": "Fragment Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment-ktx/1.6.2/fragment-ktx-1.6.2.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment-ktx/1.8.9/fragment-ktx-1.8.9.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.fragment:fragment:1.6.2": {
+    "androidx.fragment:fragment:1.8.9": {
       "name": "Android Support Library fragment",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.6.2/fragment-1.6.2.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.8.9/fragment-1.8.9.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -496,26 +520,26 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-common-java8:2.8.3": {
+    "androidx.lifecycle:lifecycle-common-java8:2.10.0": {
       "name": "Lifecycle-Common for Java 8",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.8.3/lifecycle-common-java8-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.10.0/lifecycle-common-java8-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-common-jvm:2.8.3": {
+    "androidx.lifecycle:lifecycle-common-jvm:2.10.0": {
       "name": "Lifecycle-Common",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.8.3/lifecycle-common-jvm-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.10.0/lifecycle-common-jvm-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-common:2.8.3": {
+    "androidx.lifecycle:lifecycle-common:2.10.0": {
       "name": "Lifecycle-Common",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.8.3/lifecycle-common-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.10.0/lifecycle-common-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -528,122 +552,130 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.3": {
+    "androidx.lifecycle:lifecycle-livedata-core-ktx:2.10.0": {
       "name": "LiveData Core Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.8.3/lifecycle-livedata-core-ktx-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core-ktx/2.10.0/lifecycle-livedata-core-ktx-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-livedata-core:2.8.3": {
+    "androidx.lifecycle:lifecycle-livedata-core:2.10.0": {
       "name": "Lifecycle LiveData Core",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.8.3/lifecycle-livedata-core-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata-core/2.10.0/lifecycle-livedata-core-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-livedata:2.8.3": {
+    "androidx.lifecycle:lifecycle-livedata:2.10.0": {
       "name": "Lifecycle LiveData",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.8.3/lifecycle-livedata-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-livedata/2.10.0/lifecycle-livedata-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-process:2.8.3": {
+    "androidx.lifecycle:lifecycle-process:2.10.0": {
       "name": "Lifecycle Process",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.8.3/lifecycle-process-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.10.0/lifecycle-process-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime-android:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime-android:2.10.0": {
       "name": "Lifecycle Runtime",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.8.3/lifecycle-runtime-android-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.10.0/lifecycle-runtime-android-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime-compose-android:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0": {
       "name": "Lifecycle Runtime Compose",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.8.3/lifecycle-runtime-compose-android-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.10.0/lifecycle-runtime-compose-android-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime-compose:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime-compose:2.10.0": {
       "name": "Lifecycle Runtime Compose",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.8.3/lifecycle-runtime-compose-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.10.0/lifecycle-runtime-compose-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0": {
       "name": "Lifecycle Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.8.3/lifecycle-runtime-ktx-android-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx-android/2.10.0/lifecycle-runtime-ktx-android-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime-ktx:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime-ktx:2.10.0": {
       "name": "Lifecycle Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.8.3/lifecycle-runtime-ktx-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.10.0/lifecycle-runtime-ktx-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-runtime:2.8.3": {
+    "androidx.lifecycle:lifecycle-runtime:2.10.0": {
       "name": "Lifecycle Runtime",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.8.3/lifecycle-runtime-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.10.0/lifecycle-runtime-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-service:2.8.3": {
+    "androidx.lifecycle:lifecycle-service:2.10.0": {
       "name": "Lifecycle Service",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-service/2.8.3/lifecycle-service-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-service/2.10.0/lifecycle-service-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-viewmodel-android:2.8.3": {
+    "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0": {
       "name": "Lifecycle ViewModel",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.8.3/lifecycle-viewmodel-android-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.10.0/lifecycle-viewmodel-android-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.3": {
+    "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0": {
       "name": "Lifecycle ViewModel Kotlin Extensions",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.8.3/lifecycle-viewmodel-ktx-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-ktx/2.10.0/lifecycle-viewmodel-ktx-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.3": {
+    "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0": {
       "name": "Lifecycle ViewModel with SavedState",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.8.3/lifecycle-viewmodel-savedstate-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate-android/2.10.0/lifecycle-viewmodel-savedstate-android-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.lifecycle:lifecycle-viewmodel:2.8.3": {
+    "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.10.0": {
+      "name": "Lifecycle ViewModel with SavedState",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.10.0/lifecycle-viewmodel-savedstate-2.10.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.lifecycle:lifecycle-viewmodel:2.10.0": {
       "name": "Lifecycle ViewModel",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.8.3/lifecycle-viewmodel-2.8.3.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.10.0/lifecycle-viewmodel-2.10.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -656,10 +688,42 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.profileinstaller:profileinstaller:1.3.1": {
+    "androidx.navigationevent:navigationevent-android:1.0.2": {
+      "name": "Navigation Event",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-android/1.0.2/navigationevent-android-1.0.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.navigationevent:navigationevent-compose-android:1.0.2": {
+      "name": "NavigationEvent Compose",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.2/navigationevent-compose-android-1.0.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.navigationevent:navigationevent-compose:1.0.2": {
+      "name": "NavigationEvent Compose",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.2/navigationevent-compose-1.0.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.navigationevent:navigationevent:1.0.2": {
+      "name": "Navigation Event",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.2/navigationevent-1.0.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.profileinstaller:profileinstaller:1.4.0": {
       "name": "androidx.profileinstaller:profileinstaller",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.3.1/profileinstaller-1.3.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -672,18 +736,42 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.savedstate:savedstate-ktx:1.2.1": {
-      "name": "SavedState Kotlin Extensions",
+    "androidx.savedstate:savedstate-android:1.4.0": {
+      "name": "Saved State",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.2.1/savedstate-ktx-1.2.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-android/1.4.0/savedstate-android-1.4.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "androidx.savedstate:savedstate:1.2.1": {
+    "androidx.savedstate:savedstate-compose-android:1.4.0": {
+      "name": "Saved State Compose",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose-android/1.4.0/savedstate-compose-android-1.4.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.savedstate:savedstate-compose:1.4.0": {
+      "name": "Saved State Compose",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-compose/1.4.0/savedstate-compose-1.4.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.savedstate:savedstate-ktx:1.4.0": {
+      "name": "SavedState Kotlin Extensions",
+      "license": "Apache-2.0",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate-ktx/1.4.0/savedstate-ktx-1.4.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "androidx.savedstate:savedstate:1.4.0": {
       "name": "Saved State",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.2.1/savedstate-1.2.1.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.4.0/savedstate-1.4.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -696,10 +784,10 @@
         "Apache-2.0.txt"
       ]
     },
-    "androidx.tracing:tracing:1.0.0": {
+    "androidx.tracing:tracing:1.2.0": {
       "name": "Android Tracing",
       "license": "Apache-2.0",
-      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.0.0/tracing-1.0.0.pom",
+      "metadataSource": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.2.0/tracing-1.2.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -736,50 +824,50 @@
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-concurrency-jvm:2.0.6": {
+    "co.touchlab:stately-concurrency-jvm:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrency-jvm/2.0.6/stately-concurrency-jvm-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrency-jvm/2.1.0/stately-concurrency-jvm-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-concurrency:2.0.6": {
+    "co.touchlab:stately-concurrency:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrency/2.0.6/stately-concurrency-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrency/2.1.0/stately-concurrency-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-concurrent-collections-jvm:2.0.6": {
+    "co.touchlab:stately-concurrent-collections-jvm:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrent-collections-jvm/2.0.6/stately-concurrent-collections-jvm-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrent-collections-jvm/2.1.0/stately-concurrent-collections-jvm-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-concurrent-collections:2.0.6": {
+    "co.touchlab:stately-concurrent-collections:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrent-collections/2.0.6/stately-concurrent-collections-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-concurrent-collections/2.1.0/stately-concurrent-collections-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-strict-jvm:2.0.6": {
+    "co.touchlab:stately-strict-jvm:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-strict-jvm/2.0.6/stately-strict-jvm-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-strict-jvm/2.1.0/stately-strict-jvm-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "co.touchlab:stately-strict:2.0.6": {
+    "co.touchlab:stately-strict:2.1.0": {
       "name": "Stately",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-strict/2.0.6/stately-strict-2.0.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/co/touchlab/stately-strict/2.1.0/stately-strict-2.1.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -809,102 +897,143 @@
         "Apache-2.0.txt"
       ]
     },
-    "io.insert-koin:koin-android:3.5.6": {
+    "io.insert-koin:koin-android:4.2.2": {
       "name": "Koin",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-android/3.5.6/koin-android-3.5.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-android/4.2.2/koin-android-4.2.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "io.insert-koin:koin-core-jvm:3.5.6": {
+    "io.insert-koin:koin-core-jvm:4.2.2": {
       "name": "Koin",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core-jvm/3.5.6/koin-core-jvm-3.5.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core-jvm/4.2.2/koin-core-jvm-4.2.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "io.insert-koin:koin-core:3.5.6": {
+    "io.insert-koin:koin-core-viewmodel-android:4.2.2": {
       "name": "Koin",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core/3.5.6/koin-core-3.5.6.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core-viewmodel-android/4.2.2/koin-core-viewmodel-android-4.2.2.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlin:kotlin-reflect:2.1.10": {
+    "io.insert-koin:koin-core-viewmodel:4.2.2": {
+      "name": "Koin",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core-viewmodel/4.2.2/koin-core-viewmodel-4.2.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "io.insert-koin:koin-core:4.2.2": {
+      "name": "Koin",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/io/insert-koin/koin-core/4.2.2/koin-core-4.2.2.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate:2.9.6": {
+      "name": "Lifecycle ViewModel with SavedState",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.9.6/lifecycle-viewmodel-savedstate-2.9.6.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.9.6": {
+      "name": "Lifecycle ViewModel",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/androidx/lifecycle/lifecycle-viewmodel/2.9.6/lifecycle-viewmodel-2.9.6.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "org.jetbrains.androidx.savedstate:savedstate:1.3.6": {
+      "name": "Saved State",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/androidx/savedstate/savedstate/1.3.6/savedstate-1.3.6.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
+    },
+    "org.jetbrains.kotlin:kotlin-reflect:2.5.0": {
       "name": "Kotlin Reflect",
       "license": "Apache-2.0 AND BSD-3-Clause",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.1.10/kotlin-reflect-2.1.10.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.5.0/kotlin-reflect-2.5.0.pom",
       "texts": [
         "Apache-2.0.txt",
         "kotlin-protobuf-BSD-3-Clause.txt"
       ],
-      "embeddedSource": "https://github.com/JetBrains/kotlin/blob/v2.1.10/libraries/reflect/build.gradle.kts"
+      "embeddedSource": "https://github.com/JetBrains/kotlin/blob/v2.5.0/license/README.md"
     },
-    "org.jetbrains.kotlin:kotlin-stdlib-common:2.2.10": {
+    "org.jetbrains.kotlin:kotlin-stdlib-common:2.5.0": {
       "name": "Kotlin Stdlib Common",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.2.10/kotlin-stdlib-common-2.2.10.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-common/2.5.0/kotlin-stdlib-common-2.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.1.10": {
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0": {
       "name": "Kotlin Stdlib Jdk7",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/2.1.10/kotlin-stdlib-jdk7-2.1.10.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/2.5.0/kotlin-stdlib-jdk7-2.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.10": {
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0": {
       "name": "Kotlin Stdlib Jdk8",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.1.10/kotlin-stdlib-jdk8-2.1.10.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.5.0/kotlin-stdlib-jdk8-2.5.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlin:kotlin-stdlib:2.2.10": {
+    "org.jetbrains.kotlin:kotlin-stdlib:2.5.0": {
       "name": "Kotlin Stdlib",
-      "license": "Apache-2.0 AND BSL-1.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom",
+      "license": "Apache-2.0 AND BSL-1.0 AND BSD-3-Clause",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.pom",
       "texts": [
         "Apache-2.0.txt",
-        "kotlin-Boost-1.0.txt"
+        "kotlin-Boost-1.0.txt",
+        "kotlin-threetenbp-BSD-3-Clause.txt"
       ],
-      "embeddedSource": "https://github.com/JetBrains/kotlin/blob/v2.2.10/license/README.md"
+      "embeddedSource": "https://github.com/JetBrains/kotlin/blob/v2.5.0/license/README.md"
     },
-    "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2": {
+    "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0": {
       "name": "kotlinx-coroutines-android",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.10.2/kotlinx-coroutines-android-1.10.2.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2": {
+    "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0": {
       "name": "kotlinx-coroutines-bom",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.10.2/kotlinx-coroutines-bom-1.10.2.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2": {
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
       "name": "kotlinx-coroutines-core",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
     },
-    "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2": {
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0": {
       "name": "kotlinx-coroutines-core",
       "license": "Apache-2.0",
-      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2/kotlinx-coroutines-core-1.10.2.pom",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.11.0/kotlinx-coroutines-core-1.11.0.pom",
       "texts": [
         "Apache-2.0.txt"
       ]
@@ -972,6 +1101,14 @@
       "texts": [
         "Apache-2.0.txt"
       ]
+    },
+    "org.jspecify:jspecify:1.0.0": {
+      "name": "JSpecify annotations",
+      "license": "Apache-2.0",
+      "metadataSource": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+      "texts": [
+        "Apache-2.0.txt"
+      ]
     }
   },
   "texts": {
@@ -985,7 +1122,11 @@
     },
     "kotlin-Boost-1.0.txt": {
       "name": "Kotlin standard library - Boost Software License 1.0",
-      "source": "https://github.com/JetBrains/kotlin/blob/v2.2.10/license/third_party/boost_LICENSE.txt"
+      "source": "https://github.com/JetBrains/kotlin/blob/v2.5.0/license/third_party/boost_LICENSE.txt"
+    },
+    "kotlin-threetenbp-BSD-3-Clause.txt": {
+      "name": "Kotlin standard library - embedded ThreeTen Backport BSD license",
+      "source": "https://github.com/JetBrains/kotlin/blob/v2.5.0/license/third_party/threetenbp_license.txt"
     }
   }
 }

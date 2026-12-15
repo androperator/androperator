@@ -95,6 +95,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-37.0"
+
       - name: Build release APK
         env:
           ANDROPERATOR_VERSION_NAME: ${{ steps.release_meta.outputs.version }}

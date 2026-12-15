@@ -37,7 +37,7 @@ much smaller per-record limit.
 record carries command/task identity, a zero-based index, chunk count, original
 byte length, SHA-256, and base64 for at most 1024 bytes. This fits beneath logcat's
 record limit even with escaped or Unicode identifiers. Android timestamp and
-base64 helpers remain compatible with the declared API 21 minimum.
+base64 helpers remain compatible with the declared API 23 minimum.
 
 Each Node logcat reader owns one command's reassembly. It ignores other command
 chunks, requires contiguous indices and consistent headers, validates base64,

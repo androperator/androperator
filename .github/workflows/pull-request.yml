@@ -94,6 +94,12 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-37.0"
+
+      - name: Assemble debug APKs
+        run: ./gradlew :app:assembleDebug :apps:android:app-conformance:assembleDebug
+
       - name: Run unit tests
         env:
           # Robolectric downloads instrumented SDKs outside Gradle’s repository resolver.

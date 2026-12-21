@@ -13,6 +13,7 @@ import { waitForResultEnvelope } from "../../adapters/android-bridge/logcatResul
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { captureSessionScreenshot, requestSession } from "../../adapters/android-bridge/sessionTransport.js";
 import type { Execution, ExecutionAction } from "../../contracts/execution.js";
+import { checkApkPresence, checkVersionCompatibility, runHandshake } from "../../domain/doctor/checks/readinessChecks.js";
 import { parseInstrumentOutput } from "../../domain/session/lifecycle.js";
 import { buildRunnerManifest, getRunnerPackage } from "../../domain/session/runnerApk.js";
 import { findUnsupportedSessionAction } from "../../domain/session/sessionSupport.js";
@@ -130,6 +131,24 @@ describe("session transport", () => {
   });
 });
 
+describe("doctor during a session", () => {
+  it("does not require an installed Operator", async () => {
+    writeActiveSession(session);
+    const config = getDefaultRuntimeConfig({ deviceId });
+    config.runner = { ...config.runner, run: () => { throw new Error("adb must not run"); } };
+    assert.equal((await checkApkPresence(config)).status, "pass");
+    assert.equal((await checkVersionCompatibility(config)).status, "pass");
+  });
+
+  it("reports the code when the session is gone", async () => {
+    const config = getDefaultRuntimeConfig({ deviceId });
+    config.runner = { ...config.runner, run: async () => ({ code: 0, stdout: "", stderr: "" }) };
+    const result = await runHandshake(config, async () => ({ ok: false, code: "SESSION_NOT_RUNNING", error: "gone" }));
+    assert.equal(result.status, "fail");
+    assert.equal(result.code, "SESSION_NOT_RUNNING");
+  });
+});
+
 describe("session support", () => {
   for (const [label, action] of [
     ["toast", { type: "show_toast" }],
@@ -207,6 +226,11 @@ describe("session CLI", () => {
       assert.equal(status, 1);
       assert.equal(output.code, "SESSION_NOT_FOUND");
     }
+  });
+  it("rejects a blank session directory", () => {
+    const result = spawnSync(process.execPath, [cli, "session", "status", "--device", deviceId], { encoding: "utf8", env: { ...process.env, ANDROPERATOR_SESSION_DIR: "" } });
+    assert.equal(result.status, 1);
+    assert.equal(JSON.parse(result.stdout).code, "EXECUTION_VALIDATION_FAILED");
   });
   it("documents every subcommand", () => {
     const help = execFileSync(process.execPath, [cli, "session", "--help"], { encoding: "utf8" });

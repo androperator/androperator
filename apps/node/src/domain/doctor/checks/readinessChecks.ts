@@ -179,6 +179,13 @@ export async function checkSettings(config: RuntimeConfig): Promise<DoctorCheckR
 }
 
 export async function checkVersionCompatibility(config: RuntimeConfig): Promise<DoctorCheckResult> {
+  if (getActiveSession(config) !== undefined) {
+    return {
+      id: "readiness.version.compatibility",
+      status: "pass",
+      summary: "Not checked: the open session runs the Operator APK selected when it was opened.",
+    };
+  }
   const result = await probeVersionCompatibility(config);
   const errorCode = result.error?.code ?? ERROR_CODES.VERSION_INCOMPATIBLE;
 
@@ -329,6 +336,7 @@ export async function runHandshake(
   return {
     id: "readiness.handshake",
     status: "fail",
+    code: "code" in result ? result.code : undefined,
     summary: "Handshake failed with an unknown error.",
     detail: "error" in result ? result.error : "Unknown error",
   };

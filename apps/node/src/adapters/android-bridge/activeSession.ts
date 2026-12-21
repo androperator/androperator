@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { ERROR_CODES } from "../../contracts/errors.js";
 import type { RuntimeConfig } from "./runtimeConfig.js";
 
 /** An instrumentation session that replaces the installed Operator for one device while it is open. */
@@ -19,7 +20,12 @@ export interface ActiveSession {
 }
 
 export function getSessionDir(): string {
-  return process.env.ANDROPERATOR_SESSION_DIR ?? join(homedir(), ".androperator", "sessions");
+  const directory = process.env.ANDROPERATOR_SESSION_DIR;
+  if (directory === undefined) return join(homedir(), ".androperator", "sessions");
+  if (directory.trim() === "") {
+    throw { code: ERROR_CODES.EXECUTION_VALIDATION_FAILED, message: "ANDROPERATOR_SESSION_DIR must not be blank" };
+  }
+  return directory;
 }
 
 /** Path stem for a device's session files. Serials such as host:port are not safe file names. */

@@ -14,6 +14,10 @@ class AccessibilityServiceManagerAndroid :
     TextInputConnectionSource {
     val currentAccessibilityServiceFlow: MutableStateFlow<AccessibilityService?> = MutableStateFlow(null)
 
+    /** Set only inside an instrumentation session, where no accessibility service exists. */
+    @Volatile
+    var sessionBackend: UiAutomationBackend? = null
+
     override val isRunning: Flow<Boolean>
         get() = mapDistinct(currentAccessibilityServiceFlow) { it != null }
 
@@ -38,4 +42,6 @@ val AccessibilityServiceManager.currentAccessibilityService: AccessibilityServic
     get() = (this as? AccessibilityServiceManagerAndroid)?.currentAccessibilityServiceFlow?.value
 
 val AccessibilityServiceManager.currentUiAutomationBackend: UiAutomationBackend?
-    get() = currentAccessibilityService?.let(::AccessibilityServiceBackend)
+    get() =
+        (this as? AccessibilityServiceManagerAndroid)?.sessionBackend
+            ?: currentAccessibilityService?.let(::AccessibilityServiceBackend)

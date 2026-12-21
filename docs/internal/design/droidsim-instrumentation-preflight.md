@@ -1,6 +1,9 @@
-# DroidSim instrumentation backend: preflight
+# DroidSim instrumentation backend: preflight and outcome
 
-Status: preflight and first experiments only. No production code changed.
+Status: implemented as `session open`, `session status` and `session close`. See
+[app sessions](../../api/sessions.md) for the public contract and
+[section 6](#6-outcome) for what was built. Sections 1 to 5 record the preflight
+as written before implementation.
 Evidence was gathered with DroidSim `0.1.0-bazel` (Android CLI `1.1.17205650`,
 reached with `ANDROID_CLI_APKSIM=1 android apksim --`) and a leased full
 Android emulator (API 35 phone) as the control. See [change evaluation lessons](change-evaluation.md).
@@ -116,3 +119,39 @@ above, or if unsupported commands cannot be reported honestly.
 Making instrumentation the preferred backend on full Android is a separate
 decision. It needs a comparable physical-device baseline, whole-workflow
 timing, and parity for the commands those sessions use.
+
+## 6. Outcome
+
+The interface changed from the proposal: a session belongs to a device, not to a
+`--session` id, so existing commands need no new flag.
+
+Design:
+
+- **Runner.** The host builds a small APK whose manifest targets the app, and signs
+  it with the app's key. It holds a dependency-free Java bootstrap
+  (`apps/session-bootstrap/`) and the Operator APK as an asset.
+- **Class isolation.** Android puts a runner's classes ahead of the target app's on
+  one class path, so bundling Kotlin or Koin directly could replace the app's own
+  versions. The bootstrap loads the Operator through a `DexClassLoader` whose
+  parent is the boot loader. On DroidSim, app and runner were observed with
+  different `kotlin.Unit`, coroutines and `ViewCompat` classes.
+- **Transport.** The runner emits logcat-shaped lines over a token-authenticated
+  socket, so the host's existing envelope parser is unchanged. DroidSim uses
+  loopback TCP; `adb logcat` returned nothing there. Full devices use an abstract
+  unix socket through `adb forward`.
+- **Input.** Gestures are replayed as injected motion events. The accessibility
+  cache is cleared before each tree read, which DroidSim needs.
+
+Checked with `validation/instrumentation-session/run.mjs` on DroidSim and an API 35
+emulator, using debug and release Operator APKs: click, coordinate tap, long press,
+text into Compose, swipe, scroll, drag, back, screenshot, unsupported actions,
+cleanup and a second session. A killed app was reported as `SESSION_NOT_RUNNING`
+on both. A wrong signing key was rejected on the emulator but accepted by DroidSim.
+
+Observed differences on DroidSim:
+
+- `am force-stop` of the target blocks while instrumentation runs.
+- Home and recents have no destination, so they are rejected up front.
+
+Not established: physical devices, other API levels, class isolation on a full
+emulator by direct comparison, large real-world apps, and any performance claim.

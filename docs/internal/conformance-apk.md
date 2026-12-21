@@ -25,6 +25,8 @@ The app uses Jetpack Compose with stable `testTag` attributes, which are reflect
 - **Status Text:** `com.androperator.conformance:id/txt_enabled_state`
 - **Status Toggle:** `com.androperator.conformance:id/tgl_enabled`
 - **Open List Button:** `com.androperator.conformance:id/btn_open_list`
+- **Note Field:** the only text field, labelled `Note` and echoed as `Saved note: <text>`
+- **Hold Count:** `Hold count: <n>` text, incremented by a long press
 
 ### List Screen
 - **Back Button:** `com.androperator.conformance:id/btn_back`
@@ -43,3 +45,6 @@ You can use the Conformance APK to verify that Androperator can:
 3. `read_text` from specific elements.
 4. `scroll_and_click` through long lists.
 5. Verify state changes (e.g., counter increments).
+
+It is also the example app for [app sessions](../api/sessions.md); see
+`validation/instrumentation-session/`.

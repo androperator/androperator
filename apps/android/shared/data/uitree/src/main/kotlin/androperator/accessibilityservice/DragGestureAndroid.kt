@@ -15,7 +15,7 @@ import kotlin.coroutines.resume
 
 /** Each segment continues the original pointer, including hover pauses. */
 @RequiresApi(26)
-suspend fun AccessibilityService.dispatchDrag(
+suspend fun UiAutomationBackend.dispatchDrag(
     startX: Float, startY: Float, endX: Float, endY: Float,
     holdDurationMs: Long, moveDurationMs: Long, waypoints: List<DragWaypoint> = emptyList(),
 ): Boolean {
@@ -100,3 +100,9 @@ suspend fun AccessibilityService.dispatchDrag(
         }
     }
 }
+
+@RequiresApi(26)
+suspend fun AccessibilityService.dispatchDrag(
+    startX: Float, startY: Float, endX: Float, endY: Float,
+    holdDurationMs: Long, moveDurationMs: Long, waypoints: List<DragWaypoint> = emptyList(),
+): Boolean = AccessibilityServiceBackend(this).dispatchDrag(startX, startY, endX, endY, holdDurationMs, moveDurationMs, waypoints)

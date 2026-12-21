@@ -36,3 +36,6 @@ class AccessibilityServiceManagerAndroid :
 
 val AccessibilityServiceManager.currentAccessibilityService: AccessibilityService?
     get() = (this as? AccessibilityServiceManagerAndroid)?.currentAccessibilityServiceFlow?.value
+
+val AccessibilityServiceManager.currentUiAutomationBackend: UiAutomationBackend?
+    get() = currentAccessibilityService?.let(::AccessibilityServiceBackend)

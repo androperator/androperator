@@ -2,8 +2,8 @@
 
 Status: preflight and first experiments only. No production code changed.
 Evidence was gathered with DroidSim `0.1.0-bazel` (Android CLI `1.1.17205650`,
-reached with `ANDROID_CLI_APKSIM=1 android apksim --`) and a full Android
-emulator as the control. See [change evaluation lessons](change-evaluation.md).
+reached with `ANDROID_CLI_APKSIM=1 android apksim --`) and a leased full
+Android emulator (API 35 phone) as the control. See [change evaluation lessons](change-evaluation.md).
 
 ## 1. Benefit
 
@@ -48,9 +48,9 @@ Measured (all with a small controlled Compose app and a plain-Java
 | Find a button by label, click, observe new label | pass | pass |
 | Runner in its own package, separate from the target | fails: the target app is stopped and the runner sees an empty display; launching the target reports "resolved to different process" | works |
 | Runner declared with the target as `targetPackage`, same signing key | pass | pass |
-| Long-lived session, eight commands, three pipelined, correlated ids | pass, 0.24 to 0.31 s total, ready signal about 1.1 to 1.9 s | channel pass; see limits |
-| Clean quit, second session on the same instance | pass, exit code 0, no leftover process or listener | exit code 0 |
-| Client disconnects without `quit` | runner ends, exit code 1, no leftovers | not run |
+| Long-lived session, eight commands, three pipelined, correlated ids | pass, 0.24 to 0.31 s total, ready signal about 1.1 to 1.9 s | pass over a unix socket, 0.29 s total, ready signal 2.2 to 3.0 s, including click and wait on the Compose app |
+| Clean quit, second session on the same instance | pass, exit code 0, no leftover process or listener | pass, two sessions in a row, exit code 0 |
+| Client disconnects without `quit` | runner ends, exit code 1, no leftovers | same: exit code 1, runner ends |
 
 Command channel findings:
 
@@ -73,10 +73,6 @@ Not measured or not established:
 
 - Whether DroidSim enforces the signing-key match. Android does.
 - Screenshot, text entry, swipe and global navigation through `UiAutomation`.
-- The emulator control ran the UI commands in the earlier single-shot probe.
-  In the session run on the emulator, another app held the foreground, so the
-  UI commands there did not find their target. That run proves the channel
-  only.
 - Any performance, memory or frame-timing difference. These are separate
   questions and nothing here supports a performance claim.
 - Behavior of a launcher app on DroidSim beyond startup. A trace of a launcher

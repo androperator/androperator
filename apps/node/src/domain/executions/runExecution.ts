@@ -14,6 +14,8 @@ import type { Execution } from "../../contracts/execution.js";
 import { validateExecution, validatePayloadSize } from "./validateExecution.js";
 import { resolveDevice } from "../devices/resolveDevice.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
+import { getActiveSession } from "../../adapters/android-bridge/activeSession.js";
+import { findUnsupportedSessionAction } from "../session/sessionSupport.js";
 import { broadcastAgentCommand } from "../../adapters/android-bridge/broadcastAgentCommand.js";
 import { waitForResultEnvelope } from "../../adapters/android-bridge/logcatResultReader.js";
 import { runAdb } from "../../adapters/android-bridge/adbClient.js";
@@ -687,6 +689,13 @@ async function performExecution(
       deviceId,
       message: `Operator APK (${config.operatorPackage}) is installed on ${deviceId}`,
     });
+  }
+
+  const session = getActiveSession(config);
+  const unsupported = session === undefined ? undefined : findUnsupportedSessionAction(session, execution);
+  if (unsupported !== undefined) {
+    cancelEarlyResultWaiter();
+    return { execution, result: { ok: false, error: unsupported, deviceId } };
   }
 
   if (!lockAlreadyHeld && !tryAcquire(deviceId, execution.commandId)) {

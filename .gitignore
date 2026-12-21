@@ -6,6 +6,8 @@
 *.dex
 # First-party capture helper is shipped with the Node package.
 !/apps/node/capture-helper/capture.dex
+# First-party session bootstrap is shipped with the Node package.
+!/apps/node/session-bootstrap/classes.dex
 
 # Java class files
 *.class

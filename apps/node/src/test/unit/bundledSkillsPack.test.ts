@@ -21,6 +21,7 @@ describe("bundled skill packaging", () => {
       "LICENSE",
       "bundled-skills/",
       "capture-helper/",
+      "session-bootstrap/",
     ]);
     assert.equal(packageJson.scripts?.prepack, undefined);
     assert.equal(packageJson.scripts?.postpack, undefined);

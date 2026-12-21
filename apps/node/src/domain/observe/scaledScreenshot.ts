@@ -1,5 +1,8 @@
 import { PNG } from "pngjs";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
+import type { ActiveSession } from "../../adapters/android-bridge/activeSession.js";
+import { getActiveSession } from "../../adapters/android-bridge/activeSession.js";
+import { captureSessionScreenshot } from "../../adapters/android-bridge/sessionTransport.js";
 import { waitForResultEnvelope } from "../../adapters/android-bridge/logcatResultReader.js";
 import { probeInteractiveState, isInteractiveAutomationReady } from "../doctor/checks/deviceInteractivity.js";
 import { captureWithHelper, CaptureHelperError, type CaptureScale, type HelperImage } from "./captureHelper.js";
@@ -46,9 +49,22 @@ const defaults = {
   },
 };
 
+async function captureFromSession(session: ActiveSession, options: { scale: CaptureScale; timeoutMs: number; signal?: AbortSignal }): Promise<HelperImage> {
+  const native = await captureSessionScreenshot(session, options);
+  if (native === undefined) throw new CaptureHelperError("unavailable", "The session returned no image. Protected windows cannot be captured.");
+  const dimensions = verifyScreenshot(native);
+  return { buffer: resizeScreenshot(native, options.scale), metadata: {
+    captureMethod: "session_ui_automation", protectedContent: "unknown", fallbackAttempted: "false",
+    requestedScale: String(options.scale), appliedScale: String(options.scale),
+    nativeWidthPx: String(dimensions.captureWidthPx), nativeHeightPx: String(dimensions.captureHeightPx),
+  } };
+}
+
 /** A setup-only fallback. This never replays an uncertain acquisition or a device action. */
 export async function captureScaledScreenshot(config: RuntimeConfig,
   options: { scale: CaptureScale; timeoutMs: number; signal?: AbortSignal }, dependencies = defaults): Promise<HelperImage> {
+  const session = getActiveSession(config);
+  if (session !== undefined) return captureFromSession(session, options);
   const deadline = performance.now() + options.timeoutMs;
   const deadlineAbort = new AbortController();
   const remaining = () => {

@@ -164,6 +164,22 @@ export const ERROR_CODES = {
   /** Request size limit or Android query_ui response exceeding 256 KiB. */
   PAYLOAD_TOO_LARGE: "PAYLOAD_TOO_LARGE",
   DOCTOR_FAILED: "DOCTOR_FAILED",
+
+  // Instrumentation sessions
+  /** `session open` could not start the runner; the message carries the device or tool output. */
+  SESSION_OPEN_FAILED: "SESSION_OPEN_FAILED",
+  /** Close the recorded session on this device before opening another. */
+  SESSION_ALREADY_OPEN: "SESSION_ALREADY_OPEN",
+  /** No session is recorded for this device. */
+  SESSION_NOT_FOUND: "SESSION_NOT_FOUND",
+  /** A recorded session no longer answers, for example after the app crashed. Close it, then open it again. */
+  SESSION_NOT_RUNNING: "SESSION_NOT_RUNNING",
+  /** The action needs the installed Operator or a system screen the target lacks; nothing was dispatched. */
+  SESSION_ACTION_UNSUPPORTED: "SESSION_ACTION_UNSUPPORTED",
+  /** Packaging or signing the runner failed; check the Android SDK tools and `--keystore`. */
+  SESSION_RUNNER_BUILD_FAILED: "SESSION_RUNNER_BUILD_FAILED",
+  /** Android rejected the runner's signature; pass the app's signing keystore with `--keystore`. */
+  SESSION_SIGNATURE_MISMATCH: "SESSION_SIGNATURE_MISMATCH",
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

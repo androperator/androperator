@@ -26,6 +26,12 @@
 
 -keep class action.types.* { *; }
 
+# Loaded reflectively by apps/session-bootstrap/SessionBootstrap.java.
+-keep class androperator.session.SessionRuntime {
+    public <init>();
+    public void run(android.app.Instrumentation, android.os.Bundle);
+}
+
 -keep class com.google.gson.** { *; }
 
 # Gson uses generic type information stored in a class file when working with fields. Proguard

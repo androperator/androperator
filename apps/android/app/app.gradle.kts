@@ -142,7 +142,10 @@ dependencies {
 
     implementation(project(":shared:app:app-adapter"))
     implementation(project(":shared:core:common"))
+    implementation(project(":shared:core:devicepackage"))
     implementation(project(":shared:data:operator"))
+    implementation(project(":shared:data:task"))
+    implementation(project(":shared:data:toolkit"))
     
 //    implementation(project(":shared:system:device-package"))
 

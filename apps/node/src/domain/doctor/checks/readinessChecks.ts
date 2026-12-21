@@ -5,6 +5,7 @@ import { ERROR_CODES } from "../../../contracts/errors.js";
 import type { StepResult } from "../../../contracts/result.js";
 import { runExecution } from "../../executions/runExecution.js";
 import { waitForResultEnvelope } from "../../../adapters/android-bridge/logcatResultReader.js";
+import { getActiveSession } from "../../../adapters/android-bridge/activeSession.js";
 import {
   buildDeviceNotInteractiveError,
   isInteractiveAutomationReady,
@@ -57,6 +58,14 @@ function buildMissingApkFixSteps(config: RuntimeConfig): Array<{ kind: "shell" |
 }
 
 export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorCheckResult> {
+  const session = getActiveSession(config);
+  if (session !== undefined) {
+    return {
+      id: "readiness.apk.presence",
+      status: "pass",
+      summary: `Session open for ${session.app}; the installed Operator is not used.`,
+    };
+  }
   const listPackages = ["shell", "pm", "list", "packages"];
   if (config.androidUserId !== undefined) listPackages.push("--user", String(config.androidUserId));
   const packageList = await runAdb(config, [...listPackages, config.operatorPackage]);

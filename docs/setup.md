@@ -498,8 +498,8 @@ compatibility, fallback boundaries and failure recovery.
 
 The Operator app shows whether its accessibility service is Running or Disabled.
 Tap **Disable Androperator** to disconnect this app's service. Android accessibility
-processing can substantially affect frame timings in the app under test, even when
-no agent commands are running. Measure performance in a separate run with the
+processing can affect frame timings in the app under test, even when no agent
+commands are running. The size of the effect depends on the app and the services enabled. Measure performance in a separate run with the
 service disabled and report which services were enabled.
 
 The button disables only this installed Operator variant's accessibility service.

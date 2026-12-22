@@ -37,7 +37,8 @@ androperator controller use operator --device <device_serial>
 
 The choice applies to that device until you change it. Other commands keep the same
 flags, selectors and [result envelopes](overview.md#result-envelope), and each result
-names the controller used in `controller`. The daemon, [HTTP server](serve.md) and
+names the controller used in `controller`. The MCP `read` tool is the exception: on success
+it returns only the text. The daemon, [HTTP server](serve.md) and
 [MCP server](mcp.md) follow the choice too, but only the CLI can change it.
 
 A command never switches controllers by itself. If `uiautomator` stops responding,

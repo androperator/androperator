@@ -3,6 +3,7 @@ package androperator.accessibilityservice
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -32,8 +33,17 @@ class AccessibilityServiceBackend(
     val service: AccessibilityService,
 ) : UiAutomationBackend {
     override val context: Context get() = service
-    override val rootInActiveWindow: AccessibilityNodeInfo? get() = service.rootInActiveWindow
-    override val windows: List<AccessibilityWindowInfo>? get() = service.windows
+    override val rootInActiveWindow: AccessibilityNodeInfo?
+        get() {
+            discardCachedNodes()
+            return service.rootInActiveWindow
+        }
+
+    override val windows: List<AccessibilityWindowInfo>?
+        get() {
+            discardCachedNodes()
+            return service.windows
+        }
 
     override fun performGlobalAction(action: Int): Boolean = service.performGlobalAction(action)
 
@@ -42,4 +52,10 @@ class AccessibilityServiceBackend(
         callback: AccessibilityService.GestureResultCallback?,
         handler: Handler?,
     ): Boolean = service.dispatchGesture(gesture, callback, handler)
+
+    // Android updates cached nodes from events, which can lag: a read after a click returned the text from
+    // before it on an API 37 phone. There is no public way to clear the cache before API 33.
+    private fun discardCachedNodes() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) service.clearCache()
+    }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@androperator/cli",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Androperator Node API - reliable Android execution for LLM agents",
   "type": "module",
   "main": "dist/cli/index.js",
@@ -54,7 +54,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "@androperator/emulator": "0.4.0",
+    "@androperator/emulator": "0.4.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "express": "^5.3.0",
     "pngjs": "^7.0.0",

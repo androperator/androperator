@@ -4,6 +4,49 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow Semantic Versioning.
 
+## [1.5.0] - 2026-12-23
+
+Androperator can now control one app that you sign through Android's `UiAutomation`, without an installed Operator or an accessibility service. This adds support for DroidSim. Emulator commands also refuse emulators that another task has leased.
+
+### 🤖 Node API & CLI
+
+- **Added:** `androperator controller use uiautomator <package>` controlled an installed app whose signing key the caller holds, on devices, emulators and DroidSim. Existing commands kept their flags, selectors and result envelopes. `controller use operator` switched back, and `controller status` reported the current choice. `operator` stayed the default.
+- **Added:** With `uiautomator`, a crash in the app failed the command with `CONTROLLER_NOT_RUNNING` and named the exception. `controller status` returned the stack trace.
+- **Added:** Execution results, and errors from commands that reached a device, named the `controller` used.
+- **Added:** `emulator start` and `emulator stop` accepted `--lease <id>`, and the matching HTTP endpoints accepted `lease`, to act as the lease's holder. Leases need a Mac with Apple silicon.
+- **Changed:** On Macs with Apple silicon, `emulator start`, `stop`, `delete` and `create` refused an emulator that another task had leased, with `LEASE_HELD`. `emulator provision` skipped leased emulators.
+- **Changed:** On Linux and Intel Macs, `emulator stop` refused an emulator whose AVD is not in the AVD folder that Androperator uses, with `EMULATOR_UNKNOWN_AVD`.
+- **Changed:** Updated the bundled emulator dependency to `@androperator/emulator` 0.4.1.
+- **Changed:** Refused a local copy of `@androperator/emulator` older than the pinned version. Update an old sibling checkout or set `ANDROPERATOR_EMULATOR_SOURCE=published`.
+- **Changed:** Kept the Node test suite away from connected devices and Android SDK tools.
+- **Fixed:** `emulator stop` could stop an emulator that `adb` shows as offline on Macs with Apple silicon.
+
+### 📚 Documentation & Website
+
+- **Added:** Documented both controllers, including requirements, crash reports, DroidSim and unsupported commands.
+- **Added:** Documented emulator leases and their errors.
+- **Added:** Recorded frame timings with no controller, `operator` and `uiautomator` attached.
+- **Changed:** Updated published release references for 1.4.1.
+
+### 📱 Android Operator APK
+
+- **Added:** Ran inside a caller's app for the `uiautomator` controller.
+- **Changed:** `scroll` reported `unknown` with reason `container_resized`, not `moved`, when a drag past the end closed or shrank the panel holding the list.
+- **Changed:** `scroll` looked for a missing container for up to one more second before reporting `container_lost`.
+- **Fixed:** Reads straight after an action returned the current screen instead of the text from before it. This needs Android 13 (API 33) or later.
+
+Pull requests:
+- [chore(release): finalize 1.4.1 and advance code to 1.4.2](https://github.com/androperator/androperator/pull/532)
+- [docs(design): DroidSim instrumentation backend preflight](https://github.com/androperator/androperator/pull/534)
+- [feat: control apps on DroidSim with session open](https://github.com/androperator/androperator/pull/535)
+- [feat(session): report why the app crashed](https://github.com/androperator/androperator/pull/536)
+- [feat(controller): choose operator or uiautomator with one command](https://github.com/androperator/androperator/pull/537)
+- [fix(scripts): keep device leases when uninstalling, and refuse while a device is in use](https://github.com/androperator/androperator/pull/539)
+- [test: keep Node tests away from connected devices and SDK tools](https://github.com/androperator/androperator/pull/540)
+- [feat(emulator): never start, stop or change an emulator that another task has leased](https://github.com/androperator/androperator/pull/541)
+- [fix(operator): read the current screen after an action](https://github.com/androperator/androperator/pull/538)
+- [chore(deps): bump hono from 4.13.23 to 4.13.28 in /apps/node](https://github.com/androperator/androperator/pull/543)
+
 ## [1.4.1] - 2026-12-16
 
 The Operator now requires Android 6.0 (API 23) or later. Navigation waits now succeed when the requested app is already in the foreground, and dependency updates addressed security advisories.

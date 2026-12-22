@@ -43,11 +43,27 @@ describe("emulator provisioning", () => {
       Corrupt: { startError: { code: "LEASE_CORRUPT_RECORD", message: "corrupt" } },
       Conflicting: { startError: { code: "LEASE_CONFLICTING_RECORDS", message: "conflicting" } },
       Booting: { startError: { code: "EMULATOR_ALREADY_RUNNING", message: "starting or stopping" } },
+      Closing: { startError: { code: "LEASE_NOT_GONE", message: "not confirmed gone" } },
+      Elsewhere: { startError: { code: "LEASE_ENDPOINT_MISMATCH", message: "another ADB server" } },
       Free: {},
     });
     assert.equal((await provisionEmulator(config)).avdName, "Free");
-    assert.deepEqual(calls, ["start Leased", "start Booting", "start Conflicting", "start Corrupt", "start Free",
+    assert.deepEqual(calls, ["start Leased", "start Booting", "start Closing", "start Conflicting", "start Corrupt", "start Elsewhere", "start Free",
       'pin {"handle":{"launched":"Free"}}', ...SETTINGS]);
+  });
+
+  it("skips a running emulator that a lease record claims, and says how to free it", async (t) => {
+    const cause = { code: "LEASE_TARGET_CHANGED", message: "Running or emulator-5554 has a record" };
+    const { calls, emulators } = fakeEmulators(t, { Running: { serial: "emulator-5554", pinError: cause }, Free: {} });
+    assert.equal((await provisionEmulator(config)).avdName, "Free");
+    assert.deepEqual(calls, ["start Running", 'pin {"serial":"emulator-5554"}', "start Free", 'pin {"handle":{"launched":"Free"}}', ...SETTINGS]);
+    delete emulators.Free;
+    await assert.rejects(provisionEmulator(config), (error: { code: string; hint: string; details: object }) => {
+      assert.equal(error.code, ERROR_CODES.EMULATOR_START_FAILED);
+      assert.deepEqual(error.details, { name: "Running", serial: "emulator-5554", cause });
+      assert.match(error.hint, /emulator-5554.*lease status.*lease recover --avd/);
+      return true;
+    });
   });
 
   it("reports the first refusal and creates nothing when every supported emulator is taken", async (t) => {

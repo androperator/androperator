@@ -50,21 +50,9 @@ export function mapServeErrorCodeToStatus(code: string): number {
     case "LEASE_LOCK_TIMEOUT":
     case "LEASE_HELPER_UNAVAILABLE":
     case "LEASE_STORE_ERROR": return 503;
-    case "LEASE_HELD":
-    case "LEASE_RUNNING_UNLEASED":
-    case "LEASE_RESERVED":
-    case "LEASE_CORRUPT_RECORD":
-    case "LEASE_CONFLICTING_RECORDS":
-    case "LEASE_NOT_READY":
-    case "LEASE_EXPIRED":
-    case "LEASE_ENDPOINT_MISMATCH":
-    case "LEASE_WRONG_DEVICE":
-    case "LEASE_MARKER_MISMATCH":
-    case "LEASE_REBOOTED":
-    case "LEASE_BOOT_UNCONFIRMED":
-    case "LEASE_TARGET_CHANGED":
     case "EMULATOR_UNKNOWN_AVD": return 409;
-    default: return 500;
+    // Every other lease refusal is about the state of one device.
+    default: return code.startsWith("LEASE_") ? 409 : 500;
   }
 }
 

@@ -53,6 +53,13 @@ export interface StartedEmulator {
   handle: EmulatorHandle | null;
 }
 
+export interface EmulatorLeaseState {
+  /** The AVD's name first, then its aliases. */
+  names: string[];
+  runsUnleased: boolean;
+  lease?: string;
+}
+
 /**
  * Consumer-owned boundary, not a public CLI or package API.
  * Preserve structured errors and the supplied runner/ADB diagnostics.
@@ -78,11 +85,17 @@ export interface EmulatorBackend {
   /** Returns once Android has booted. */
   startEmulator(config: RuntimeConfig, options: StartEmulatorOptions): Promise<StartedEmulator>;
   stopEmulator(config: RuntimeConfig, options: { serial: string; lease?: string }): Promise<{ avdName: string; serial: string; stopped: boolean }>;
+  /** Every emulator's lease state, also when adb cannot use the emulator. Undefined where leases do not exist. */
+  leaseStates(config: RuntimeConfig): Promise<EmulatorLeaseState[] | undefined>;
+  /** Ends an emulator's lease and stops the emulator, if it still runs. */
+  stopLease(config: RuntimeConfig, lease: string): Promise<{ avdName: string; stopped: boolean }>;
   pinTarget(config: RuntimeConfig, from: { handle: EmulatorHandle } | { lease: string } | { serial: string }): Promise<PinnedTarget>;
   writeDeviceSetting(config: RuntimeConfig, target: PinnedTarget, setting: { namespace: "global"; key: string; value: string }): Promise<unknown>;
   deleteAvd(config: RuntimeConfig, name: string): Promise<void>;
   /** What an agent should do next about this error, when the package knows. */
   errorHint(error: { code?: string; details?: unknown }): string | undefined;
+  /** What to do when a lease record claims an emulator that was found running. */
+  claimedHint(serial: string): string;
   /** What to do when `name` was not started because it runs; undefined where leases do not exist. */
   alreadyRunningHint(name: string): string | undefined;
 }

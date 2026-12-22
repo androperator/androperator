@@ -700,7 +700,8 @@ Behavior:
 <a id="endpoint-post-android-emulators-name-stop"></a>
 ### `POST /android/emulators/:name/stop`
 
-Takes the same optional `lease` as start, and ends that lease. Without it, an AVD that another task has
+Takes the same optional `lease` as start, and ends that lease, even when the emulator has already
+crashed (`stopped` is then `false`) or no longer responds. Without it, an AVD that another task has
 leased is refused with `LEASE_HELD`.
 
 ```json
@@ -727,7 +728,7 @@ leased is refused with `LEASE_HELD`.
 
 This route calls `provisionEmulator()` and may reuse a supported running emulator, start an existing supported AVD, or create and start a new one.
 
-It skips supported AVDs that are leased, reserved, or already starting or stopping.
+It skips supported AVDs that are leased, reserved, claimed by a lease record, or already starting or stopping.
 If every supported AVD is taken, it returns the first refusal and creates nothing.
 
 Optional request body:

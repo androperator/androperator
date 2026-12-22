@@ -114,7 +114,7 @@ test("HTTP status tells a caller's mistake, a device in use and an unavailable l
   for (const [status, codes] of Object.entries({
     400: ["INVALID_ARGUMENT", "LEASE_UNSUPPORTED_PLATFORM"],
     404: ["LEASE_NOT_FOUND", "EMULATOR_NOT_FOUND"],
-    409: ["LEASE_HELD", "LEASE_RESERVED", "LEASE_EXPIRED", "LEASE_WRONG_DEVICE", "EMULATOR_ALREADY_RUNNING"],
+    409: ["LEASE_HELD", "LEASE_RESERVED", "LEASE_EXPIRED", "LEASE_WRONG_DEVICE", "LEASE_PORT_BUSY", "LEASE_NOT_GONE", "EMULATOR_ALREADY_RUNNING"],
     503: ["LEASE_MAINTENANCE", "LEASE_LOCK_TIMEOUT", "LEASE_HELPER_UNAVAILABLE", "LEASE_STORE_ERROR"],
   })) for (const code of codes) assert.equal(mapServeErrorCodeToStatus(code), Number(status), code);
 });

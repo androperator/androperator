@@ -63,10 +63,26 @@ export const packageEmulatorBackend: EmulatorBackend = {
   createAvd: namingEndpoint((config, options) => emulator.createAvd(sharedRuntime(config), options)),
   startEmulator: namingEndpoint((config, options) => emulator.startEmulator(sharedRuntime(config), options)),
   stopEmulator: namingEndpoint((config, options) => emulator.stopEmulator(sharedRuntime(config), options)),
+  leaseStates: namingEndpoint(async (config) => {
+    if (!emulator.leaseSupport().supported) return undefined;
+    const { avds, orphans } = await emulator.leaseStatus(sharedRuntime(config));
+    const leaseOf = (holder: { kind: string; lease: string } | null) => holder?.kind === "lease" ? holder.lease : undefined;
+    return [
+      ...avds.map(({ name, aliases, state, holder }) =>
+        ({ names: [name, ...aliases], runsUnleased: state === "unleased-running" || state === "idle", lease: leaseOf(holder) })),
+      // An AVD that was deleted while it was leased.
+      ...orphans.flatMap(({ holder }) => holder ? [{ names: [holder.heldAs], runsUnleased: false, lease: leaseOf(holder) }] : []),
+    ];
+  }),
+  stopLease: namingEndpoint(async (config, lease) => {
+    const { avd, stopped } = await emulator.releaseLease(sharedRuntime(config), { lease, stop: true }) as { avd: string; stopped: boolean };
+    return { avdName: avd, stopped };
+  }),
   pinTarget: namingEndpoint((config, from) => emulator.pinTarget(sharedRuntime(config), from)),
   writeDeviceSetting: namingEndpoint((config, target, setting) => emulator.writeDeviceSetting(sharedRuntime(config), target, setting)),
   deleteAvd: namingEndpoint((config, name) => emulator.deleteAvd(sharedRuntime(config), name)),
   errorHint: (error) => emulator.errorHint(error, packageCli),
+  claimedHint: (serial) => `Another task has just taken this emulator, or an old lease record still names ${serial}. Run \`${packageCli} lease status\`. If an AVD whose state is \`free\` has a \`holder\` there, run \`${packageCli} lease recover --avd NAME\` with its name, then try again. Otherwise leave this emulator alone.`,
   alreadyRunningHint: (name) => emulator.leaseSupport().supported
     ? `If you hold its lease, run \`androperator emulator start ${name} --lease ID\`; it stays running. Otherwise someone may be using it, so leave it alone: \`${packageCli} lease status\` shows who holds it, and \`${packageCli} lease acquire --purpose P\` gets you a free one.`
     : undefined,

@@ -4,7 +4,7 @@ import type { StartedEmulator } from "../../adapters/android-emulator/contracts.
 import { ERROR_CODES } from "../../contracts/errors.js";
 import { DEFAULT_EMULATOR_AVD_NAME, DEFAULT_EMULATOR_DATA_PARTITION_SIZE,
   DEFAULT_EMULATOR_DEVICE_PROFILE, DEFAULT_EMULATOR_SYSTEM_IMAGE } from "./constants.js";
-import { resolveRunningEmulatorByName } from "./runningEmulators.js";
+import { isSameAvdName, resolveRunningEmulatorByName } from "./runningEmulators.js";
 
 export function normalizeEmulatorDataPartitionSize(size: string): string {
   return emulatorBackend.normalizeEmulatorDataPartitionSize(size);
@@ -66,8 +66,8 @@ export async function startAndPrepareEmulator(
   } catch (cause) {
     const { code } = cause as { code?: string };
     // The package's advice is often to try again, which is refused here because the emulator now runs.
-    const hint = lease === undefined && !options.reuseRunning && code !== "LEASE_TARGET_CHANGED"
-      ? `This command started it, so you can stop it with \`androperator emulator stop ${name}\` and start it again.`
+    const hint = !started.started && code === "LEASE_TARGET_CHANGED" ? emulatorBackend.claimedHint(serial)
+      : lease === undefined && !options.reuseRunning && code !== "LEASE_TARGET_CHANGED" ? `This command started it, so you can stop it with \`androperator emulator stop ${name}\` and start it again.`
       : emulatorBackend.errorHint(cause as { code?: string; details?: unknown });
     throw {
       code: ERROR_CODES.EMULATOR_START_FAILED,
@@ -83,12 +83,28 @@ export async function startAndPrepareEmulator(
 export async function startEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<StartedEmulator> {
   // Checked first: the package would wait for someone else's emulator to boot, and would take an
   // emulator that its last holder left running for the next task.
-  if (lease === undefined && await resolveRunningEmulatorByName(config, name)) throw alreadyRunning(name);
+  if (lease === undefined && (await resolveRunningEmulatorByName(config, name) || await runsUnleased(config, name))) throw alreadyRunning(name);
   return startAndPrepareEmulator(config, name, { lease });
 }
 
+/** Sees an emulator that adb cannot use yet, or any more, and so does not list as running. */
+async function runsUnleased(config: RuntimeConfig, name: string): Promise<boolean> {
+  const states = await emulatorBackend.leaseStates(config);
+  return states?.some((state) => state.runsUnleased && state.names.some((other) => isSameAvdName(other, name))) ?? false;
+}
+
+/** With `lease`, ends that lease too, also when its emulator has crashed or does not respond. */
 export async function stopEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<{ avdName: string; stopped: boolean }> {
   validateAvdName(name);
+  const states = lease === undefined ? undefined : await emulatorBackend.leaseStates(config);
+  if (lease !== undefined && states) {
+    const held = states.find((state) => state.lease === lease);
+    if (!held) throw { code: "LEASE_NOT_FOUND", message: `No emulator has lease ${lease}`, details: { lease } };
+    if (!held.names.some((other) => isSameAvdName(other, name))) {
+      throw { code: "LEASE_WRONG_DEVICE", message: `Lease ${lease} holds ${held.names[0]}, not ${name}`, details: { lease, avd: held.names[0] } };
+    }
+    return emulatorBackend.stopLease(config, lease);
+  }
   const running = await resolveRunningEmulatorByName(config, name);
   if (!running) throw { code: ERROR_CODES.EMULATOR_NOT_RUNNING, message: `Emulator ${name} is not running`, details: { name } };
   const { stopped } = await emulatorBackend.stopEmulator(config, { serial: running.serial, lease });

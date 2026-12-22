@@ -318,7 +318,8 @@ share one. The standalone `androperator-emulator lease` command, from the
 - `emulator start` without `--lease` refuses any running emulator, leased or not, with
   `EMULATOR_ALREADY_RUNNING`.
 - Pass `--lease <id>` to `emulator start` or `emulator stop` for the emulator you hold.
-  Stopping it with your lease also ends the lease.
+  Stopping it with your lease also ends the lease, even when the emulator has already
+  crashed (`stopped` is then `false`) or no longer responds.
 - Leases do not guard `snapshot`, `click`, `type`, other device commands or raw `adb`.
   Pass the serial you were given with `--device`, and use no other.
 

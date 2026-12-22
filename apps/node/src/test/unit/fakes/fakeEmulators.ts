@@ -10,10 +10,14 @@ export interface FakeEmulator {
   apiLevel?: number;
   /** Its serial when it is running. */
   serial?: string;
+  /** It runs, but adb does not list it as a usable device: early in its boot, or hung. */
+  offline?: boolean;
   /** Using it without this lease is refused. */
   lease?: string;
   /** What starting it throws. */
   startError?: unknown;
+  /** What pinning it for settings writes throws. */
+  pinError?: unknown;
   /** What a settings write on it throws. */
   settingError?: unknown;
 }
@@ -43,7 +47,7 @@ export function fakeEmulators(t: TestContext, emulators: Record<string, FakeEmul
   t.mock.method(emulatorBackend, "inspectConfiguredAvd", async (name: string) => details(name));
   t.mock.method(emulatorBackend, "listConfiguredAvds", async () => Object.keys(emulators).map(details));
   t.mock.method(emulatorBackend, "listRunningEmulators", async () => Object.entries(emulators)
-    .filter(([, avd]) => avd.serial !== undefined)
+    .filter(([, avd]) => avd.serial !== undefined && !avd.offline)
     .map(([avdName, avd]) => ({ type: "emulator", avdName, serial: avd.serial!, booted: true })));
   t.mock.method(emulatorBackend, "createAvd", async (_config: unknown, options: CreateAvdOptions) => {
     calls.push(`create ${options.name} ${options.dataPartitionSize}`);
@@ -66,9 +70,22 @@ export function fakeEmulators(t: TestContext, emulators: Record<string, FakeEmul
     avd.serial = undefined;
     return { avdName, serial, stopped: true };
   });
+  t.mock.method(emulatorBackend, "leaseStates", async () => Object.entries(emulators)
+    .map(([name, avd]) => ({ names: [name, `${name}-alias`], runsUnleased: avd.serial !== undefined && !avd.lease, lease: avd.lease })));
+  t.mock.method(emulatorBackend, "stopLease", async (_config: unknown, lease: string) => {
+    calls.push(`stop lease ${lease}`);
+    const [avdName, avd] = Object.entries(emulators).find(([, { lease: held }]) => held === lease)!;
+    const stopped = avd.serial !== undefined;
+    avd.serial = avd.lease = undefined;
+    return { avdName, stopped };
+  });
   t.mock.method(emulatorBackend, "pinTarget", async (_config: unknown, from: Record<string, unknown>) => {
     calls.push(`pin ${JSON.stringify(from)}`);
-    if (typeof from.serial === "string") refuseUnlessHeld(bySerial(from.serial)[0], undefined);
+    if (typeof from.serial === "string") {
+      const [name, { pinError }] = bySerial(from.serial);
+      refuseUnlessHeld(name, undefined);
+      if (pinError) throw pinError;
+    }
     return from;
   });
   t.mock.method(emulatorBackend, "writeDeviceSetting", async (_config: unknown, _target: unknown, setting: { namespace: string; key: string; value: string }) => {

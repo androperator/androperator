@@ -59,6 +59,39 @@ describe("emulator lifecycle", () => {
     }
   });
 
+  it("refuses an AVD that runs but is offline, instead of waiting for its boot", async (t) => {
+    const { calls } = fakeEmulators(t, { Pixel: { serial: "emulator-5554", offline: true } });
+    await assert.rejects(startEmulatorByName(config, "Pixel"), code(ERROR_CODES.EMULATOR_ALREADY_RUNNING));
+    assert.deepEqual(calls, []);
+  });
+
+  it("starts and stops as before where leases do not exist", async (t) => {
+    const { calls } = fakeEmulators(t, { Pixel: {} });
+    t.mock.method(emulatorBackend, "leaseStates", async () => undefined);
+    assert.equal((await startEmulatorByName(config, "Pixel")).started, true);
+    assert.deepEqual(await stopEmulatorByName(config, "Pixel"), { avdName: "Pixel", stopped: true });
+    assert.deepEqual([calls[0], calls.at(-1)], ["start Pixel", "stop emulator-5560"]);
+  });
+
+  it("ends a lease whose emulator crashed or hangs, by its AVD's name or alias only", async (t) => {
+    for (const [emulator, name, stopped] of [[{}, "Pixel-alias", false], [{ serial: "emulator-5554", offline: true }, "Pixel", true]] as const) {
+      const { calls, emulators } = fakeEmulators(t, { Pixel: { ...emulator, lease: "0123abcd" }, Other: { serial: "emulator-5556" } });
+      await assert.rejects(stopEmulatorByName(config, "Other", "0123abcd"),
+        { code: "LEASE_WRONG_DEVICE", message: "Lease 0123abcd holds Pixel, not Other", details: { lease: "0123abcd", avd: "Pixel" } });
+      assert.deepEqual(calls, []);
+      assert.deepEqual(await stopEmulatorByName(config, name, "0123abcd"), { avdName: "Pixel", stopped });
+      assert.equal(emulators.Pixel.lease, undefined);
+      t.mock.restoreAll();
+    }
+  });
+
+  it("refuses a lease ID that no emulator has", async (t) => {
+    const { calls } = fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
+    await assert.rejects(stopEmulatorByName(config, "Pixel", "ffffffff"),
+      { code: "LEASE_NOT_FOUND", message: "No emulator has lease ffffffff", details: { lease: "ffffffff" } });
+    assert.deepEqual(calls, []);
+  });
+
   it("matches a running AVD's name the way the host does", async (t) => {
     // A Mac finds `Pixel.ini` for `pixel`; Linux has two AVDs.
     const { calls, emulators } = fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
@@ -102,7 +135,7 @@ describe("emulator lifecycle", () => {
 
   it("changes no settings when another process starts the AVD first", async (t) => {
     const { calls, emulators } = fakeEmulators(t, { Pixel: {} });
-    t.mock.method(emulatorBackend, "listRunningEmulators", async () => { emulators.Pixel.serial = "emulator-5554"; return []; });
+    t.mock.method(emulatorBackend, "leaseStates", async () => { emulators.Pixel.serial = "emulator-5554"; return []; });
     await assert.rejects(startEmulatorByName(config, "Pixel"), code(ERROR_CODES.EMULATOR_ALREADY_RUNNING));
     assert.deepEqual(calls, ["start Pixel"]);
   });
@@ -131,7 +164,7 @@ describe("emulator lifecycle", () => {
     await assert.rejects(stopEmulatorByName(config, "Held"), code("LEASE_HELD"));
     assert.deepEqual(await stopEmulatorByName(config, "Held", "0123abcd"), { avdName: "Held", stopped: true });
     await assert.rejects(stopEmulatorByName(config, "Off"), code(ERROR_CODES.EMULATOR_NOT_RUNNING));
-    assert.deepEqual(calls, ["stop emulator-5554", "stop emulator-5556", "stop emulator-5556 as 0123abcd"]);
+    assert.deepEqual(calls, ["stop emulator-5554", "stop emulator-5556", "stop lease 0123abcd"]);
   });
 
   it("adds the package's advice to an error, naming a command that this install can run", () => {

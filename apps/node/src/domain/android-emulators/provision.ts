@@ -19,10 +19,16 @@ function buildError(
 }
 
 /** Another task has this AVD, or its lease record is unusable. Another AVD may still be free. */
-const BLOCKED_CODES = new Set([
-  "LEASE_HELD", "LEASE_RESERVED", "LEASE_CORRUPT_RECORD", "LEASE_CONFLICTING_RECORDS",
+const BLOCKED_CODES = new Set<string | undefined>([
+  "LEASE_HELD", "LEASE_RESERVED", "LEASE_CORRUPT_RECORD", "LEASE_CONFLICTING_RECORDS", "LEASE_NOT_GONE", "LEASE_ENDPOINT_MISMATCH",
   ERROR_CODES.EMULATOR_ALREADY_RUNNING, // it is starting or stopping
 ]);
+
+function isBlocked(error: unknown): boolean {
+  const { code, details } = error as { code?: string; details?: { cause?: { code?: string } } };
+  // A record claimed the emulator after it was found running or was started.
+  return BLOCKED_CODES.has(code) || (code === ERROR_CODES.EMULATOR_START_FAILED && details?.cause?.code === "LEASE_TARGET_CHANGED");
+}
 
 export async function provisionEmulator(
   config: RuntimeConfig,
@@ -53,7 +59,7 @@ export async function provisionEmulator(
     try {
       return await prepared(name, true, false);
     } catch (error) {
-      if (!BLOCKED_CODES.has((error as { code: string }).code)) throw error;
+      if (!isBlocked(error)) throw error;
       blocked ??= error;
     }
   }

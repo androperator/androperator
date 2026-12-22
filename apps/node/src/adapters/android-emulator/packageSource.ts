@@ -52,5 +52,13 @@ export function resolveEmulatorPackage(
   if (metadata.name !== "@androperator/emulator" || typeof metadata.version !== "string") {
     throw new Error(`Expected @androperator/emulator package metadata at ${root}`);
   }
+  if (localRoot !== undefined) {
+    // An older package would change emulators without checking who holds them.
+    const { dependencies } = JSON.parse(readFileSync(join(consumerRoot, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+    const needed = dependencies["@androperator/emulator"];
+    if (metadata.version.localeCompare(needed, "en", { numeric: true }) < 0) {
+      throw new Error(`The local @androperator/emulator at ${root} is ${metadata.version}, but Androperator needs ${needed} or later. Update that checkout and run npm ci && npm run build there, or select ANDROPERATOR_EMULATOR_SOURCE=published.`);
+    }
+  }
   return { source: localRoot === undefined ? "published" : "local", version: metadata.version, root, entry };
 }

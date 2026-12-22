@@ -1,9 +1,10 @@
 import { emulatorBackend } from "../../adapters/android-emulator/index.js";
-import { runAdb } from "../../adapters/android-bridge/adbClient.js";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
-import { type AndroperatorError, ERROR_CODES } from "../../contracts/errors.js";
+import type { EmulatorLeaseState, StartedEmulator } from "../../adapters/android-emulator/contracts.js";
+import { ERROR_CODES } from "../../contracts/errors.js";
 import { DEFAULT_EMULATOR_AVD_NAME, DEFAULT_EMULATOR_DATA_PARTITION_SIZE,
   DEFAULT_EMULATOR_DEVICE_PROFILE, DEFAULT_EMULATOR_SYSTEM_IMAGE } from "./constants.js";
+import { isSameAvdName, resolveRunningEmulatorByName } from "./runningEmulators.js";
 
 export function normalizeEmulatorDataPartitionSize(size: string): string {
   return emulatorBackend.normalizeEmulatorDataPartitionSize(size);
@@ -14,9 +15,6 @@ export function validateAvdName(name: string): void {
 export function buildDefaultEmulatorAvdName(size: string = DEFAULT_EMULATOR_DATA_PARTITION_SIZE): string {
   const normalizedSize = normalizeEmulatorDataPartitionSize(size).toLowerCase().replace(/g$/, "gb");
   return `${DEFAULT_EMULATOR_AVD_NAME}-${normalizedSize}`;
-}
-export function setAvdDataPartitionSize(name: string, size: string = DEFAULT_EMULATOR_DATA_PARTITION_SIZE): Promise<void> {
-  return emulatorBackend.setAvdDataPartitionSize(name, size);
 }
 export function isSystemImageInstalled(config: RuntimeConfig, systemImage: string): Promise<boolean> {
   return emulatorBackend.isSystemImageInstalled(config, systemImage);
@@ -39,55 +37,93 @@ export function createAvd(config: RuntimeConfig, options: {
     acceptLicenses: true,
   });
 }
-export function startAvd(config: RuntimeConfig, name: string, extraArgs: string[] = []): Promise<void> {
-  return emulatorBackend.startAvd(config, name, extraArgs);
-}
-export function waitForEmulatorRegistration(config: RuntimeConfig, name: string, timeoutMs?: number): Promise<string> {
-  return emulatorBackend.waitForEmulatorRegistration(config, name, timeoutMs);
-}
-export function waitForBootCompletion(config: RuntimeConfig, serial: string, timeoutMs?: number): Promise<void> {
-  return emulatorBackend.waitForBootCompletion(config, serial, timeoutMs);
-}
-export function stopAvd(config: RuntimeConfig, name: string): Promise<void> {
-  return emulatorBackend.stopAvd(config, name);
-}
 export function deleteAvd(config: RuntimeConfig, name: string): Promise<void> {
   return emulatorBackend.deleteAvd(config, name);
 }
 
-function buildError(
-  code: AndroperatorError["code"],
-  message: string,
-  details?: Record<string, unknown>
-): AndroperatorError {
-  return { code, message, details };
+/** Boot allowance for a cold start, including the first boot of a new AVD. */
+const START_TIMEOUT_SECONDS = 240;
+
+/**
+ * Starts an AVD, or finds it running, and enables Developer Options and adb on it.
+ * Without `lease` this refuses an emulator that is leased.
+ */
+export async function startAndPrepareEmulator(
+  config: RuntimeConfig,
+  name: string,
+  options: { lease?: string; reuseRunning?: boolean } = {},
+): Promise<StartedEmulator> {
+  const { lease } = options;
+  const started = await emulatorBackend.startEmulator(config, { name, lease, bootTimeoutSeconds: START_TIMEOUT_SECONDS });
+  if (!started.started && lease === undefined && !options.reuseRunning) throw alreadyRunning(name);
+  const { serial } = started;
+  try {
+    const target = await emulatorBackend.pinTarget(config,
+      lease !== undefined ? { lease } : started.handle ? { handle: started.handle } : { serial });
+    for (const key of ["development_settings_enabled", "adb_enabled"]) {
+      await emulatorBackend.writeDeviceSetting(config, target, { namespace: "global", key, value: "1" });
+    }
+  } catch (cause) {
+    const { code } = cause as { code?: string };
+    // The package's advice is often to try again, which is refused here because the emulator now runs.
+    const hint = !started.started && code === "LEASE_TARGET_CHANGED" ? emulatorBackend.claimedHint(serial)
+      : lease === undefined && !options.reuseRunning && code !== "LEASE_TARGET_CHANGED" ? `This command started it, so you can stop it with \`androperator emulator stop ${name}\` and start it again.`
+      : emulatorBackend.errorHint(cause as { code?: string; details?: unknown });
+    throw {
+      code: ERROR_CODES.EMULATOR_START_FAILED,
+      message: `Emulator ${serial} is running, but Developer Options and adb could not be enabled on it: ${(cause as Error).message}`,
+      details: { name, serial, cause },
+      ...(hint === undefined ? {} : { hint }),
+    };
+  }
+  return started;
 }
 
-export async function enableEmulatorDeveloperSettings(
-  config: RuntimeConfig,
-  serial: string
-): Promise<void> {
-  const developmentSettings = await runAdb(
-    { ...config, deviceId: serial },
-    ["shell", "settings", "put", "global", "development_settings_enabled", "1"]
-  );
-  if (developmentSettings.code !== 0) {
-    throw buildError(
-      ERROR_CODES.EMULATOR_START_FAILED,
-      `Failed to enable Developer Options on emulator ${serial}`,
-      { serial, stderr: developmentSettings.stderr }
-    );
-  }
+/** `emulator start`: the AVD must not be running yet, unless the caller holds its lease. */
+export async function startEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<StartedEmulator> {
+  // Checked first: the package would wait for someone else's emulator to boot, and would take an
+  // emulator that its last holder left running for the next task.
+  if (lease === undefined && (await resolveRunningEmulatorByName(config, name) || (await leaseStateOf(config, name))?.runsUnleased)) throw alreadyRunning(name);
+  return startAndPrepareEmulator(config, name, { lease });
+}
 
-  const adbSettings = await runAdb(
-    { ...config, deviceId: serial },
-    ["shell", "settings", "put", "global", "adb_enabled", "1"]
-  );
-  if (adbSettings.code !== 0) {
-    throw buildError(
-      ERROR_CODES.EMULATOR_START_FAILED,
-      `Failed to enable adb on emulator ${serial}`,
-      { serial, stderr: adbSettings.stderr }
-    );
+/** Also knows an emulator that adb lists as offline, and that `listRunningEmulators` therefore leaves out. */
+async function leaseStateOf(config: RuntimeConfig, name: string): Promise<EmulatorLeaseState | undefined> {
+  return (await emulatorBackend.leaseStates(config))?.find((state) => state.names.some((other) => isSameAvdName(other, name)));
+}
+
+/** With `lease`, ends that lease too, also when its emulator has crashed or does not respond. */
+export async function stopEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<{ avdName: string; stopped: boolean }> {
+  validateAvdName(name);
+  const states = lease === undefined ? undefined : await emulatorBackend.leaseStates(config);
+  if (lease !== undefined && states) {
+    const held = states.find((state) => state.lease === lease);
+    if (!held) throw { code: "LEASE_NOT_FOUND", message: `No emulator has lease ${lease}`, details: { lease } };
+    if (!held.names.some((other) => isSameAvdName(other, name))) {
+      throw { code: "LEASE_WRONG_DEVICE", message: `Lease ${lease} holds ${held.names[0]}, not ${name}`, details: { lease, avd: held.names[0] } };
+    }
+    return emulatorBackend.stopLease(config, lease);
   }
+  const running = await resolveRunningEmulatorByName(config, name);
+  const state = running ? undefined : await leaseStateOf(config, name);
+  const serial = running?.serial ?? state?.serial;
+  if (!serial) {
+    throw { code: ERROR_CODES.EMULATOR_NOT_RUNNING, details: { name }, message: state?.runsUnleased
+      ? `Emulator ${name} is starting or stopping, and adb does not list it; try again in a minute` : `Emulator ${name} is not running` };
+  }
+  const { stopped } = await emulatorBackend.stopEmulator(config, { serial, lease });
+  return { avdName: running?.avdName ?? state!.names[0], stopped };
+}
+
+export function alreadyRunning(name: string) {
+  const hint = emulatorBackend.alreadyRunningHint(name);
+  return { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running`, details: { name },
+    ...(hint === undefined ? {} : { hint }) };
+}
+
+/** The error as callers see it: unchanged, plus the package's advice on what to do next. */
+export function withEmulatorHint(error: unknown): unknown {
+  if (typeof error !== "object" || error === null || !("code" in error) || "hint" in error) return error;
+  const hint = emulatorBackend.errorHint(error as { code?: string; details?: unknown });
+  return hint === undefined ? error : { ...error, hint };
 }

@@ -669,6 +669,14 @@ Success response:
 <a id="endpoint-post-android-emulators-name-start"></a>
 ### `POST /android/emulators/:name/start`
 
+Optional request body, for an emulator that you have [leased](devices.md#emulator-leases):
+
+```json
+{
+  "lease": "0123abcd"
+}
+```
+
 Success response:
 
 ```json
@@ -684,11 +692,17 @@ Success response:
 Behavior:
 
 - verifies the AVD exists
-- rejects already-running AVDs
-- starts the emulator, waits for adb registration, waits for boot completion, then enables developer settings
+- without `lease`, rejects an AVD that is already running or that another task has leased
+- with `lease`, starts the leased AVD, or accepts it if it is already running
+- waits for boot completion, then enables developer settings
+- if only the developer settings fail, returns `EMULATOR_START_FAILED` with the running emulator's `serial` and the `cause` in `details`
 
 <a id="endpoint-post-android-emulators-name-stop"></a>
 ### `POST /android/emulators/:name/stop`
+
+Takes the same optional `lease` as start, and ends that lease, even when the emulator has already
+crashed (`stopped` is then `false`) or no longer responds. Without it, a running AVD that another task has
+leased is refused with `LEASE_HELD`.
 
 ```json
 {
@@ -713,6 +727,10 @@ Behavior:
 ### `POST /android/provision/emulator`
 
 This route calls `provisionEmulator()` and may reuse a supported running emulator, start an existing supported AVD, or create and start a new one.
+
+It skips supported AVDs that are leased, reserved, claimed by a lease record, already
+starting or stopping, or running without responding.
+If every supported AVD is taken, it returns the first refusal and creates nothing.
 
 Optional request body:
 
@@ -818,7 +836,15 @@ When a handler returns an enum-backed error from `errors.ts`, `serve.ts` maps it
 | `EMULATOR_NOT_RUNNING` | `404` |
 | `EMULATOR_UNSUPPORTED` | `409` |
 | `EMULATOR_ALREADY_RUNNING` | `409` |
+| `INVALID_ARGUMENT`, `LEASE_UNSUPPORTED_PLATFORM` | `400` |
+| `LEASE_NOT_FOUND` | `404` |
+| `LEASE_MAINTENANCE`, `LEASE_LOCK_TIMEOUT`, `LEASE_HELPER_UNAVAILABLE`, `LEASE_STORE_ERROR` | `503` |
+| `LEASE_HELD`, `LEASE_RESERVED`, `LEASE_EXPIRED` and other lease conflicts | `409` |
+| `EMULATOR_UNKNOWN_AVD` (it runs an AVD from another AVD folder) | `409` |
 | anything else | `500` |
+
+Emulator endpoint errors can also carry `error.details`, such as who holds a lease, and
+`error.hint`, the next safe step.
 
 Machine-checkable rule:
 

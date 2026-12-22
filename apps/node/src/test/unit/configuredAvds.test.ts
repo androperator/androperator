@@ -15,16 +15,17 @@ async function writeAvd(homeDir: string, name: string, configIni: string, rootIn
 }
 
 describe("configured AVD discovery", () => {
-  const originalHome = process.env.HOME;
+  const originalHome = process.env.ANDROID_AVD_HOME;
   let testHome: string;
 
   beforeEach(async () => {
     testHome = await mkdtemp(join(tmpdir(), "androperator-avd-test-"));
-    process.env.HOME = testHome;
+    process.env.ANDROID_AVD_HOME = join(testHome, ".android", "avd");
   });
 
   afterEach(() => {
-    process.env.HOME = originalHome;
+    if (originalHome === undefined) delete process.env.ANDROID_AVD_HOME;
+    else process.env.ANDROID_AVD_HOME = originalHome;
   });
 
   it("inspects a supported configured AVD", async () => {

@@ -1,18 +1,17 @@
 import "../support/noRealDevices.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setImmediate } from "node:timers/promises";
-import { EventEmitter } from "node:events";
 import type { Server } from "node:http";
 import { emulatorBackend } from "../../adapters/android-emulator/index.js";
+import { toLeaseStates } from "../../adapters/android-emulator/packageBackend.js";
 import type { ConfiguredAvdDetails, CreateAvdOptions } from "../../adapters/android-emulator/contracts.js";
 import { getDefaultRuntimeConfig, type RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
-import { createAvd, ensureSystemImageInstalled, startAvd } from "../../domain/android-emulators/lifecycle.js";
+import { createAvd, ensureSystemImageInstalled } from "../../domain/android-emulators/lifecycle.js";
 import { listConfiguredAvds } from "../../domain/android-emulators/configuredAvds.js";
 import { listRunningEmulators } from "../../domain/android-emulators/runningEmulators.js";
-import { provisionEmulator } from "../../domain/android-emulators/provision.js";
 import { cmdEmulatorStart } from "../../cli/commands/emulator.js";
-import { startServer } from "../../cli/commands/serve.js";
+import { mapServeErrorCodeToStatus, startServer } from "../../cli/commands/serve.js";
+import { fakeEmulators } from "./fakes/fakeEmulators.js";
 import { FakeProcessRunner } from "./fakes/FakeProcessRunner.js";
 
 const avd: ConfiguredAvdDetails = {
@@ -57,73 +56,82 @@ test("consumer adds compatibility to raw configured and running backend facts", 
   }]);
 });
 
-test("backend launch waits for spawn and translates asynchronous spawn errors", async () => {
-  const runner = new FakeProcessRunner();
-  const child = Object.assign(new EventEmitter(), { unref() {} });
-  runner.spawn = () => child;
-  const config = getDefaultRuntimeConfig({ runner });
-  let finished = false;
-  const started = startAvd(config, avd.name).then(() => { finished = true; });
-  await setImmediate();
-  assert.equal(finished, false);
-  child.emit("spawn");
-  await started;
-  const failed = startAvd(config, avd.name);
-  child.emit("error", new Error("missing executable"));
-  await assert.rejects(failed, { code: "EMULATOR_START_FAILED", message: "missing executable" });
-});
+type Reply = { status: number; body: Record<string, unknown> };
 
-test("CLI awaits backend launch before readiness and preserves its error", async (t) => {
-  t.mock.method(emulatorBackend, "inspectConfiguredAvd", async () => avd);
-  t.mock.method(emulatorBackend, "listRunningEmulators", async () => []);
-  let rejectLaunch!: (error: unknown) => void;
-  t.mock.method(emulatorBackend, "startAvd", () => new Promise<void>((_resolve, reject) => { rejectLaunch = reject; }));
-  const wait = t.mock.method(emulatorBackend, "waitForEmulatorRegistration", async () => "emulator-5554");
-  const result = cmdEmulatorStart(avd.name, { format: "json" });
-  await setImmediate();
-  assert.equal(wait.mock.callCount(), 0);
-  rejectLaunch(launchError);
-  assert.deepEqual(JSON.parse(await result), launchError);
-  assert.equal(wait.mock.callCount(), 0);
-});
-
-for (const existing of [true, false]) {
-  test(`provision awaits backend launch for ${existing ? "existing" : "new"} AVDs`, async (t) => {
-    t.mock.method(emulatorBackend, "assertRequiredEmulatorTools", async () => {});
-    t.mock.method(emulatorBackend, "listRunningEmulators", async () => []);
-    t.mock.method(emulatorBackend, "listConfiguredAvds", async () => existing ? [avd] : []);
-    t.mock.method(emulatorBackend, "inspectConfiguredAvd", async () => ({ ...avd, exists: false }));
-    const create = t.mock.method(emulatorBackend, "createAvd", async () => {});
-    t.mock.method(emulatorBackend, "startAvd", async () => { await setImmediate(); throw launchError; });
-    const wait = t.mock.method(emulatorBackend, "waitForEmulatorRegistration", async () => "emulator-5554");
-    await assert.rejects(provisionEmulator(getDefaultRuntimeConfig({ runner: new FakeProcessRunner() })), launchError);
-    assert.equal(create.mock.callCount(), existing ? 0 : 1);
-    assert.equal(wait.mock.callCount(), 0);
-  });
-}
-
-test("HTTP awaits backend launch failure and continues serving requests", async (t) => {
-  t.mock.method(emulatorBackend, "inspectConfiguredAvd", async () => avd);
-  t.mock.method(emulatorBackend, "listRunningEmulators", async () => []);
-  t.mock.method(emulatorBackend, "startAvd", async () => { await setImmediate(); throw launchError; });
-  const wait = t.mock.method(emulatorBackend, "waitForEmulatorRegistration", async () => "emulator-5554");
-  let server: Server | undefined;
+async function withServer(run: (request: (path: string, body?: unknown) => Promise<Reply>) => Promise<void>): Promise<void> {
+  const server: Server = await startServer({ host: "127.0.0.1", port: 0, verbose: false });
   try {
-    server = await startServer({ host: "127.0.0.1", port: 0, verbose: false });
     const address = server.address();
     assert.ok(address && typeof address === "object");
-    const base = `http://127.0.0.1:${address.port}`;
-    const response = await fetch(`${base}/android/emulators/${avd.name}/start`, { method: "POST", signal: AbortSignal.timeout(5_000) });
-    assert.equal(response.status, 500);
-    const body = await response.json() as { ok: boolean; error: unknown };
-    assert.equal(body.ok, false);
-    assert.deepEqual(body.error, launchError);
-    assert.equal(wait.mock.callCount(), 0);
-    assert.equal((await fetch(`${base}/ping`)).status, 200);
+    await run(async (path, body) => {
+      const response = await fetch(`http://127.0.0.1:${address.port}${path}`, {
+        method: path === "/ping" ? "GET" : "POST", signal: AbortSignal.timeout(5_000),
+        ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() as Record<string, unknown> };
+    });
   } finally {
-    if (server) {
-      server.closeAllConnections();
-      await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()));
-    }
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
+}
+
+test("CLI and HTTP preserve a launch failure, change no settings, and HTTP keeps serving", async (t) => {
+  const { calls } = fakeEmulators(t, { "test-avd": { startError: launchError } });
+  assert.deepEqual(JSON.parse(await cmdEmulatorStart(avd.name, { format: "json" })), launchError);
+  await withServer(async (request) => {
+    assert.deepEqual(await request("/android/emulators/test-avd/start"), { status: 500, body: { ok: false, error: launchError } });
+    assert.equal((await request("/ping")).status, 200);
+  });
+  assert.deepEqual(calls, ["start test-avd", "start test-avd"]);
+});
+
+test("CLI and HTTP refuse a leased emulator with its details and advice, and accept its lease", async (t) => {
+  const { calls } = fakeEmulators(t, { "test-avd": { lease: "0123abcd" } });
+  const refused = JSON.parse(await cmdEmulatorStart(avd.name, { format: "json" }));
+  assert.equal(refused.code, "LEASE_HELD");
+  assert.deepEqual(refused.details, { avd: "test-avd", holder: { purpose: "tests" } });
+  assert.match(refused.hint, /lease status/);
+  await withServer(async (request) => {
+    const path = "/android/emulators/test-avd";
+    assert.deepEqual(await request(`${path}/start`), { status: 409, body: { ok: false, error: refused } });
+    assert.deepEqual(await request(`${path}/start`, { lease: "0123abcd" }),
+      { status: 200, body: { ok: true, type: "emulator", avdName: "test-avd", serial: "emulator-5560", booted: true } });
+    assert.equal((await request(`${path}/stop`)).status, 409);
+    assert.deepEqual(await request(`${path}/stop`, { lease: "0123abcd" }),
+      { status: 200, body: { ok: true, avdName: "test-avd", stopped: true } });
+    calls.length = 0;
+    for (const lease of ["", 5, null]) {
+      for (const action of ["start", "stop"]) {
+        assert.deepEqual(await request(`${path}/${action}`, { lease }),
+          { status: 400, body: { ok: false, error: { code: "INVALID_BODY", message: "lease must be a lease ID string" } } });
+      }
+    }
+    assert.deepEqual(calls, []);
+  });
+});
+
+test("HTTP status tells a caller's mistake, a device in use and an unavailable lease system apart", () => {
+  for (const [status, codes] of Object.entries({
+    400: ["INVALID_ARGUMENT", "LEASE_UNSUPPORTED_PLATFORM"],
+    404: ["LEASE_NOT_FOUND", "EMULATOR_NOT_FOUND"],
+    409: ["LEASE_HELD", "LEASE_RESERVED", "LEASE_EXPIRED", "LEASE_WRONG_DEVICE", "LEASE_PORT_BUSY", "LEASE_NOT_GONE", "EMULATOR_ALREADY_RUNNING"],
+    503: ["LEASE_MAINTENANCE", "LEASE_LOCK_TIMEOUT", "LEASE_HELPER_UNAVAILABLE", "LEASE_STORE_ERROR"],
+  })) for (const code of codes) assert.equal(mapServeErrorCodeToStatus(code), Number(status), code);
+});
+
+test("a lease state says what runs, where, and which lease holds it", () => {
+  const holder = (kind: string) => ({ kind, lease: `${kind}-id`, heldAs: "Deleted" });
+  const avd = (name: string, state: string, serial: string | null, kind?: string) => ({ name, aliases: [`${name}-alias`], state, serial, holder: kind ? holder(kind) : null });
+  const states = toLeaseStates({
+    avds: [avd("Free", "free", null), avd("Old", "free", null, "idle"), avd("Mine", "unleased-running", "emulator-5554"), avd("Released", "idle", "emulator-5556", "idle"),
+      avd("Leased", "leased", "emulator-5558", "lease"), avd("Expired", "stale", "emulator-5560", "lease"), avd("Booting", "reserved", "emulator-5562", "ordinary")],
+    orphans: [{ holder: holder("lease") }, { holder: null }],
+  });
+  assert.deepEqual(states.map(({ names, serial, runsUnleased, lease }) => [names.join(), serial, runsUnleased, lease]), [
+    ["Free,Free-alias", null, false, undefined], ["Old,Old-alias", null, false, undefined],
+    ["Mine,Mine-alias", "emulator-5554", true, undefined], ["Released,Released-alias", "emulator-5556", true, undefined],
+    ["Leased,Leased-alias", "emulator-5558", false, "lease-id"], ["Expired,Expired-alias", "emulator-5560", false, "lease-id"],
+    ["Booting,Booting-alias", "emulator-5562", false, undefined], ["Deleted", null, false, "lease-id"],
+  ]);
 });

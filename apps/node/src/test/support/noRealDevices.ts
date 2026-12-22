@@ -25,3 +25,5 @@ for (const name of ["ADB_PATH", "EMULATOR_PATH", "SDKMANAGER_PATH", "AVDMANAGER_
 }
 // A daemon would outlive these stand-ins and then find the real tools, also for later runs.
 process.env.ANDROPERATOR_NO_DAEMON = "1";
+// Lease-guarded operations talk to the ADB server directly. They refuse one named like this.
+process.env.ADB_SERVER_SOCKET = "localabstract:disabled-in-tests";

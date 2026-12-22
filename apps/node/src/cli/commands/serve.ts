@@ -7,7 +7,7 @@ import { ERROR_CODES } from "../../contracts/errors.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { listConfiguredAvds, inspectConfiguredAvd } from "../../domain/android-emulators/configuredAvds.js";
 import { listRunningEmulators } from "../../domain/android-emulators/runningEmulators.js";
-import { buildDefaultEmulatorAvdName, createAvd, deleteAvd, enableEmulatorDeveloperSettings, normalizeEmulatorDataPartitionSize, startAvd, stopAvd, waitForBootCompletion, waitForEmulatorRegistration } from "../../domain/android-emulators/lifecycle.js";
+import { buildDefaultEmulatorAvdName, createAvd, deleteAvd, normalizeEmulatorDataPartitionSize, startEmulatorByName, stopEmulatorByName, withEmulatorHint } from "../../domain/android-emulators/lifecycle.js";
 import { provisionEmulator } from "../../domain/android-emulators/provision.js";
 import { DEFAULT_EMULATOR_DEVICE_PROFILE, SUPPORTED_EMULATOR_API_LEVEL } from "../../domain/android-emulators/constants.js";
 import type { Logger } from "../../adapters/logger.js";
@@ -43,7 +43,16 @@ export function mapServeErrorCodeToStatus(code: string): number {
     case ERROR_CODES.EMULATOR_NOT_RUNNING: return 404;
     case ERROR_CODES.EMULATOR_UNSUPPORTED: return 409;
     case ERROR_CODES.EMULATOR_ALREADY_RUNNING: return 409;
-    default: return 500;
+    case "INVALID_ARGUMENT":
+    case "LEASE_UNSUPPORTED_PLATFORM": return 400;
+    case "LEASE_NOT_FOUND": return 404;
+    case "LEASE_MAINTENANCE":
+    case "LEASE_LOCK_TIMEOUT":
+    case "LEASE_HELPER_UNAVAILABLE":
+    case "LEASE_STORE_ERROR": return 503;
+    case "EMULATOR_UNKNOWN_AVD": return 409;
+    // Every other lease refusal is about the state of one device.
+    default: return code.startsWith("LEASE_") ? 409 : 500;
   }
 }
 
@@ -201,6 +210,18 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       operatorPackage: resolveServeOperatorPackage(undefined),
       logger: options.logger,
     });
+  }
+
+  function sendEmulatorError(res: express.Response, error: unknown): void {
+    const { code = "INTERNAL_ERROR", message = String(error), details, hint } = withEmulatorHint(error) as
+      { code?: string; message?: string; details?: unknown; hint?: string };
+    res.status(mapServeErrorCodeToStatus(code)).json({ ok: false, error: { code, message, details, hint } });
+  }
+
+  function parseLeaseFromBody(body: unknown): { ok: true; value: string | undefined } | { ok: false; message: string } {
+    const value = (body as { lease?: unknown } | null | undefined)?.lease;
+    if (value === undefined || (typeof value === "string" && value.length > 0)) return { ok: true, value };
+    return { ok: false, message: "lease must be a lease ID string" };
   }
 
   function parseEmulatorDataPartitionSizeFromBody(body: Record<string, unknown>): { ok: true; value: string | undefined } | { ok: false; message: string } {
@@ -410,8 +431,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       const avds = await listConfiguredAvds(config, new Set(running.map((emulator) => emulator.avdName)));
       res.json({ ok: true, avds });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -421,8 +441,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       const devices = await listRunningEmulators(config);
       res.json({ ok: true, devices });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -433,8 +452,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       const avd = await inspectConfiguredAvd(req.params.name, new Set(running.map((emulator) => emulator.avdName)));
       res.json({ ok: true, ...avd });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -464,8 +482,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       const avd = await inspectConfiguredAvd(name);
       res.json({ ok: true, ...avd });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -473,35 +490,29 @@ export function createServeApp(options: ServeAppOptions): express.Application {
     try {
       const config = getEmulatorConfig();
       const name = req.params.name;
-      const avd = await inspectConfiguredAvd(name);
-      if (!avd.exists) {
-        res.status(mapServeErrorCodeToStatus(ERROR_CODES.EMULATOR_NOT_FOUND)).json({ ok: false, error: { code: ERROR_CODES.EMULATOR_NOT_FOUND, message: `AVD ${name} not found` } });
+      const lease = parseLeaseFromBody(req.body);
+      if (!lease.ok) {
+        res.status(400).json({ ok: false, error: { code: "INVALID_BODY", message: lease.message } });
         return;
       }
-      const runningList = await listRunningEmulators(config);
-      if (runningList.some((e) => e.avdName === name)) {
-        res.status(mapServeErrorCodeToStatus(ERROR_CODES.EMULATOR_ALREADY_RUNNING)).json({ ok: false, error: { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running` } });
-        return;
-      }
-      await startAvd(config, name);
-      const serial = await waitForEmulatorRegistration(config, name);
-      await waitForBootCompletion(config, serial);
-      await enableEmulatorDeveloperSettings(config, serial);
+      const { serial } = await startEmulatorByName(config, name, lease.value);
       res.json({ ok: true, type: "emulator", avdName: name, serial, booted: true });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
   app.post("/android/emulators/:name/stop", async (req, res) => {
     try {
       const config = getEmulatorConfig();
-      await stopAvd(config, req.params.name);
-      res.json({ ok: true, avdName: req.params.name, stopped: true });
+      const lease = parseLeaseFromBody(req.body);
+      if (!lease.ok) {
+        res.status(400).json({ ok: false, error: { code: "INVALID_BODY", message: lease.message } });
+        return;
+      }
+      res.json({ ok: true, ...await stopEmulatorByName(config, req.params.name, lease.value) });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -511,8 +522,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       await deleteAvd(config, req.params.name);
       res.json({ ok: true, avdName: req.params.name, deleted: true });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 
@@ -528,8 +538,7 @@ export function createServeApp(options: ServeAppOptions): express.Application {
       const result = await provisionEmulator(config, { dataPartitionSize: dataPartitionSize.value });
       res.json({ ok: true, ...result });
     } catch (error) {
-      const e = error as { code?: string; message?: string };
-      res.status(mapServeErrorCodeToStatus(e.code ?? "INTERNAL_ERROR")).json({ ok: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.message ?? String(error) } });
+      sendEmulatorError(res, error);
     }
   });
 

@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { videoLockRoot, preflightDirectory } from "../../domain/evidence/storage.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";

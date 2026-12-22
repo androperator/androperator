@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { releaseLock, readState } from "../../domain/evidence/videoSupport.js";
 import { it } from "node:test";
 import assert from "node:assert/strict";

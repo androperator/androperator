@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert";
 import { existsSync } from "node:fs";

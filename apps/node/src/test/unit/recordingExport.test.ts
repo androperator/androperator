@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert";
 import { mkdtemp, mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";

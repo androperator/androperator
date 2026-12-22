@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert";
 import { spawn } from "node:child_process";

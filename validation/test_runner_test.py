@@ -62,11 +62,16 @@ class NodeDiscoveryTests(unittest.TestCase):
             root = Path(temporary)
             (root / 'scripts').mkdir()
             shutil.copy(test_runner.ROOT / 'apps/node/scripts/test.mjs', root / 'scripts/test.mjs')
+            # The runner loads this into every test file, and must fail without it.
+            command = ['node', str(root / 'scripts/test.mjs')]
+            support = root / 'dist/test/support/noRealDevices.js'
+            support.parent.mkdir(parents=True)
             for name in ['test/unit/flat', 'test/unit/nested/deep', 'cli/command', 'test/integration/flat']:
                 path = root / 'dist' / f'{name}.test.js'
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text('console.log("discovered: ' + name + '");')
-            command = ['node', str(root / 'scripts/test.mjs')]
+                path.write_text('if (!globalThis.isolated) process.exit(9); console.log("discovered: ' + name + '");')
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            support.write_text('globalThis.isolated = true;')
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('Running 4 Node test files', result.stdout)

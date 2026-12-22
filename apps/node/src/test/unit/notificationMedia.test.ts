@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { afterEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { buildNotificationMediaExecution } from "../../domain/notifications/service.js";

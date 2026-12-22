@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { AAOS_KEYS, ANDROID_AUTO_KEYS, WEAR_KEYS } from "../../contracts/keys.js";
 import { describe, it } from "node:test";
 import assert from "node:assert";

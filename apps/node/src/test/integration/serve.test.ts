@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { test, describe, after, before } from "node:test";
 import assert from "node:assert";
 import { startServer } from "../../cli/commands/serve.js";
@@ -64,16 +65,16 @@ describe("serve API integration", () => {
     assert.ok(body.ok ? Array.isArray(body.devices) : body.error !== undefined);
   });
 
-  test("POST /android/provision/emulator returns a structured response", async () => {
+  test("POST /android/provision/emulator returns a structured error", async () => {
     const res = await fetch(`http://localhost:${port}/android/provision/emulator`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
-    assert.ok(res.status === 200 || res.status === 400 || res.status === 409 || res.status === 500);
-    const body = await res.json() as { ok: boolean; serial?: string; error?: { code?: string } };
-    assert.strictEqual(typeof body.ok, "boolean");
-    assert.ok(body.ok ? typeof body.serial === "string" : body.error !== undefined);
+    assert.strictEqual(res.status, 500);
+    const body = await res.json() as { ok: boolean; error: { code: string } };
+    assert.strictEqual(body.ok, false);
+    assert.strictEqual(typeof body.error.code, "string");
   });
 
   test("POST /android/provision/emulator rejects non-gigabyte storage sizes", async () => {

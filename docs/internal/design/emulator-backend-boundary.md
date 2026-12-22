@@ -10,16 +10,29 @@ in the shared package.
 
 The package owns SDK inspection, running-emulator discovery, installation,
 creation, storage configuration, launch, registration and boot waits, stop and
-deletion. The adapter maps the existing consumer runtime to the package runtime.
-It preserves explicit SDK paths, the supplied process runner and ADB logging.
+deletion. It also owns device leases: every operation that changes an emulator goes
+through its lease engine on Apple silicon Macs. The adapter maps the existing
+consumer runtime to the package runtime. It preserves explicit SDK paths, the
+supplied process runner and ADB logging.
 Discovery clears an ambient device serial; targeted calls use the serial supplied
 by the package exactly once. This change does not replace the general process
 runner used by ordinary Androperator device actions.
 
 Androperator retains defaults, compatibility classification, provisioning choice,
 developer settings, structured output and existing domain import paths. It passes
-image, profile, capacity, replacement and license policy explicitly. Launch
-confirms spawn only; every caller awaits registration and boot separately.
+image, profile, capacity, replacement and license policy explicitly.
+
+`startEmulator` returns after boot, with a handle for the emulator it launched.
+Developer settings are written only through `pinTarget`, given that handle or the
+caller's lease, so a reused serial cannot send them to another emulator. The one
+exception is provisioning's reuse of a running unleased emulator, pinned by its serial.
+Provisioning moves on to the next supported AVD when one is leased, reserved or
+starting, and creates an AVD only when no supported one exists.
+
+The adapter passes the ADB server's address (`adbEndpoint`), because the package cannot
+tell which server an injected runner uses. Leases cover only this Mac's own server;
+operations that change an emulator through any other are refused with
+`LEASE_REMOTE_ENDPOINT` before a command runs.
 
 ## Published and local package selection
 
@@ -79,7 +92,7 @@ ANDROPERATOR_EMULATOR_SOURCE=/absolute/path/to/emulator node apps/node/dist/cli/
 - Installed-image checks recognize both legacy SDK output and Android CLI shim
   output, match complete IDs, and verify installation after the SDK command.
 - Creation validates capacity and inputs before provisioning. Replacement and
-  deletion refuse running targets, failed ADB discovery, and offline or
+  deletion refuse leased and running targets, failed ADB discovery, and offline or
   unauthorized emulators whose ownership cannot be established safely.
 - Consumer replacement and automatic SDK license acceptance policy is unchanged;
   the package enforces the checks above before replacement.

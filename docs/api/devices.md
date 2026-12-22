@@ -305,6 +305,22 @@ parsing display labels. The [CLI reference](cli.md#command-emulator) lists prima
 syntax; [provisioning](serve.md#endpoint-post-android-provision-emulator) explains
 the shared backend inputs and HTTP wrapper, which is not the CLI wrapper.
 
+<a id="emulator-leases"></a>
+### Leased emulators
+
+On Apple silicon Macs, a task can lease an emulator so that parallel agents do not
+share one. The standalone `androperator-emulator lease` command, from the
+`@androperator/emulator` npm package, creates and lists leases.
+
+- `emulator create`, `start`, `stop`, `delete` and `provision` refuse or skip an
+  emulator that another task has leased. The error names the holder in `details` and
+  the next safe step in `hint`.
+- Pass `--lease <id>` to `emulator start` or `emulator stop` for the emulator you hold.
+- Leases do not guard `snapshot`, `click`, `type`, other device commands or raw `adb`.
+  Pass the serial you were given with `--device`, and use no other.
+
+On Linux and Intel Macs emulators cannot be leased, and these commands run without the check.
+
 ## Related Pages
 
 - [Setup](../setup.md)

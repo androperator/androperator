@@ -82,6 +82,11 @@ try {
   ok('press', 'back');
   ok('wait', '--text', 'Increment');
 
+  // On a full device, leave the app first so that open has to bring it back.
+  if (!opened.session.droidSim) ok('press', 'home');
+  ok('open', app);
+  ok('wait', '--text', 'Increment');
+
   const screenshot = join(work, 'screen.png');
   const [shot] = ok('screenshot', '--path', screenshot, '--scale', '50');
   assert.equal(shot.data.captureMethod, 'session_ui_automation');

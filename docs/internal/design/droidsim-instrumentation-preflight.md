@@ -153,5 +153,14 @@ Observed differences on DroidSim:
 - `am force-stop` of the target blocks while instrumentation runs.
 - Home and recents have no destination, so they are rejected up front.
 
-Not established: physical devices, other API levels, class isolation on a full
-emulator by direct comparison, large real-world apps, and any performance claim.
+A debug build of a large launcher app was also driven on an API 37 physical phone:
+snapshot, click, long press, page swipes, feed scroll, back, home, `open` and
+screenshot. It exposed that `open` could not find any app in a session, because the
+first implementation replaced the app list with an empty one. Sessions now query
+launchable apps through the target app, and the device check covers `open`.
+
+If the app crashes while starting, `session open` can succeed before the crash. The
+next command then reports `SESSION_NOT_RUNNING`; the cause is in the device's crash log.
+
+Not established: other API levels, class isolation on a full device by direct
+comparison, large apps on DroidSim, and any performance claim.

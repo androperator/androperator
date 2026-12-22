@@ -1,7 +1,6 @@
 package androperator.session
 
 import action.devicepackage.DevicePackageRepository
-import action.devicepackage.DevicePackageRepositoryPreset
 import android.app.Instrumentation
 import android.content.Intent
 import android.os.Bundle
@@ -89,10 +88,9 @@ class SessionRuntime {
         target.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
-    // Agent commands never list the device's apps, and DroidSim crashes the eager enumeration.
     private val sessionOverrides =
         module {
-            single<DevicePackageRepository> { DevicePackageRepositoryPreset() }
+            single<DevicePackageRepository> { SessionPackageRepository(get()) }
         }
 
     private companion object {

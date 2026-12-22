@@ -85,6 +85,9 @@ These return `SESSION_ACTION_UNSUPPORTED` before anything is dispatched:
 - `close` on the app under test
 - `press home` and `press recents` on DroidSim, which has no launcher
 
+`open` finds only apps that the app under test is allowed to see. It can always
+open the app under test itself.
+
 On a full device, other accessibility services, including the installed Operator,
 can be suspended while a session is open.
 

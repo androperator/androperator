@@ -52,6 +52,41 @@ class UiTreeInspectorAndroidTest {
         assertEquals(UiHierarchyDiagnostics(serviceAvailable = false), inspector.getUnavailableHierarchyDiagnostics())
     }
 
+    /** Records the order of cache clears and tree reads. */
+    private fun tracingBackend(calls: MutableList<String>) = androperator.accessibilityservice.AccessibilityServiceBackend(
+        object : TestAccessibilityService(context) {
+            override fun clearCache(): Boolean = calls.add("clear")
+            override fun getRootInActiveWindow(): android.view.accessibility.AccessibilityNodeInfo? {
+                calls.add("root")
+                return null
+            }
+            override fun getWindows(): List<android.view.accessibility.AccessibilityWindowInfo> {
+                calls.add("windows")
+                return emptyList()
+            }
+        },
+    )
+
+    @Test
+    @Config(sdk = [33])
+    fun `every tree read discards cached nodes first`() {
+        val calls = mutableListOf<String>()
+        val backend = tracingBackend(calls)
+        backend.rootInActiveWindow
+        backend.windows
+        assertEquals(listOf("clear", "root", "clear", "windows"), calls)
+    }
+
+    @Test
+    @Config(sdk = [32])
+    fun `tree reads work where Android cannot clear the cache`() {
+        val calls = mutableListOf<String>()
+        val backend = tracingBackend(calls)
+        backend.rootInActiveWindow
+        backend.windows
+        assertEquals(listOf("root", "windows"), calls)
+    }
+
     @Test
     @Config(sdk = [33])
     fun `hierarchy rotation uses the window display when the service has no display context`() = kotlinx.coroutines.runBlocking {

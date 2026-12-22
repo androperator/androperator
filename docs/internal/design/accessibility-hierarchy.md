@@ -32,6 +32,19 @@ The flag is metadata. It does not change matching, success, or logging and does
 not establish private browsing or screenshot protection. A missing service or
 root remains a capture failure; host screenshots are independent.
 
+## Stale reads
+
+Android keeps a client-side cache of accessibility nodes and updates it from events. On a
+Pixel 10 Pro (API 37), a `read` straight after an accepted `click` returned the text from
+before the click in 5 of 10 tries, although commands were about two seconds apart. A later
+read was correct.
+
+Both controllers now clear that cache before reading the active root or the window list.
+With the change, 0 of 10 reads were stale on the same phone, alternating old and new
+builds. Median `read` time was 2.55 s, against 2.42 s before, within the variation between
+reads. The Operator can clear the cache from API 33 and `uiautomator` from API 34. Earlier
+versions have no public call for it, so a read there can still lag behind an action.
+
 ## Verification scope
 
 Live verification covers Android 15 (API 35). This is the tested platform, not

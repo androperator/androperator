@@ -38,8 +38,9 @@ Node build concurrently with tests: the build replaces `dist/`.
 Node tests never reach connected devices or the Android SDK. The runner loads
 `src/test/support/noRealDevices.ts` into every test file: `adb` reports no
 devices, and `emulator`, `sdkmanager` and `avdmanager` refuse. A test file that
-drives the CLI, MCP or HTTP server without its own stand-in also imports that
-module first, so that running the file directly with `node --test` is safe too.
+imports `node:child_process` or `cli/index.js`, or starts the HTTP server, must
+import that module first, so that running the file directly with `node --test` is
+safe too. `noRealDevices.test.ts` checks this.
 
 ## Adding tests
 

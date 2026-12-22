@@ -689,12 +689,15 @@ Success and progress data:
   is not comparable, even if the screen appears to have moved. A container that
   remains identifiable but stops reporting `scrollable` can still produce
   comparable progress; eligibility loss alone is not `container_lost`.
+- If the container stops reporting `scrollable` and also changes size, the outcome
+  is `unknown` with reason `container_resized`. This happens when dragging past the
+  end of a list closes or collapses the panel that holds it.
 
 | `scroll_outcome` | Observation | Step success |
 | --- | --- | --- |
 | `moved` | Comparable signatures changed | `true` |
 | `no_movement` | Comparable signatures are unchanged | `true` |
-| `unknown` | Missing signatures or an ambiguous/incomparable container | `true` |
+| `unknown` | Missing signatures, an ambiguous/incomparable container, or a container that was resized and no longer scrolls | `true` |
 | `container_lost` | Container or hierarchy disappeared after the gesture | `false` |
 | `gesture_failed` | Gesture was rejected or did not complete successfully | `false` |
 | `edge_reached` | Reserved for explicitly instrumented platform boundary evidence; the current runtime does not emit it | n/a |

@@ -807,7 +807,12 @@ class TaskUiScopeDefault(
             return@withRetry unavailable
         }
         val afterSignature = leadingChildSignature(after, direction)
+        // Dragging past the end can close the surface that held the list. Its children then change
+        // position without the list having scrolled, so the signatures say nothing about progress.
+        val resized = !isScrollable(after) &&
+            (after.bounds.width != selected.bounds.width || after.bounds.height != selected.bounds.height)
         val progressResult = when {
+            resized -> result(TaskScrollOutcome.Unknown, afterSignature, false, "container_resized")
             before == null || afterSignature == null -> result(TaskScrollOutcome.Unknown, afterSignature, false, "signature_unavailable")
             before == afterSignature -> result(TaskScrollOutcome.NoMovement, afterSignature, true, "signature_unchanged")
             else -> result(TaskScrollOutcome.Moved, afterSignature, true, "signature_changed")

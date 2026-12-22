@@ -1,15 +1,26 @@
-import { runAdb } from "../android-bridge/adbClient.js";
+import { join } from "node:path";
+import { formatCommandLine, runAdb } from "../android-bridge/adbClient.js";
 import type { RuntimeConfig } from "../android-bridge/runtimeConfig.js";
 import type { EmulatorBackend } from "./contracts.js";
 import { resolveEmulatorPackage } from "./packageSource.js";
 
 const source = resolveEmulatorPackage();
-const emulator: typeof import("@androperator/emulator") = await import(source.entry);
+const emulator: typeof import("@androperator/device-manager") = await import(source.entry);
+
+const packageCli = formatCommandLine(process.execPath, [join(source.root, "dist/cli.js")]);
+
+/** The ADB server that `adb` itself would use. The package validates it. */
+export function adbEndpoint(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.ADB_SERVER_SOCKET) return env.ADB_SERVER_SOCKET;
+  const host = env.ANDROID_ADB_SERVER_ADDRESS || "localhost";
+  return `tcp:${host.includes(":") && !host.startsWith("[") ? `[${host}]` : host}:${env.ANDROID_ADB_SERVER_PORT || "5037"}`;
+}
 
 /** Retain consumer SDK paths, injected runner, serial routing and structured ADB diagnostics. */
-function sharedRuntime(config: RuntimeConfig): import("@androperator/emulator").RuntimeConfig {
+function sharedRuntime(config: RuntimeConfig): import("@androperator/device-manager").RuntimeConfig {
   return {
     ...config,
+    adbEndpoint: adbEndpoint(),
     adb: (args, options) => {
       const hasSerial = args[0] === "-s";
       return runAdb(
@@ -32,14 +43,14 @@ export const packageEmulatorBackend: EmulatorBackend = {
   assertRequiredEmulatorTools: (config) => emulator.assertRequiredEmulatorTools(sharedRuntime(config)),
   normalizeEmulatorDataPartitionSize: emulator.normalizeEmulatorDataPartitionSize,
   validateAvdName: emulator.validateAvdName,
-  setAvdDataPartitionSize: emulator.setAvdDataPartitionSize,
   isSystemImageInstalled: (config, image) => emulator.isSystemImageInstalled(sharedRuntime(config), image),
   acceptAndroidSdkLicenses: (config) => emulator.acceptAndroidSdkLicenses(sharedRuntime(config)),
   ensureSystemImageInstalled: (config, image, options) => emulator.ensureSystemImageInstalled(sharedRuntime(config), image, options),
   createAvd: (config, options) => emulator.createAvd(sharedRuntime(config), options),
-  startAvd: (config, name, args) => emulator.startAvd(sharedRuntime(config), name, args),
-  waitForEmulatorRegistration: (config, name, timeout) => emulator.waitForEmulatorRegistration(sharedRuntime(config), name, timeout),
-  waitForBootCompletion: (config, serial, timeout) => emulator.waitForBootCompletion(sharedRuntime(config), serial, timeout),
-  stopAvd: (config, name) => emulator.stopAvd(sharedRuntime(config), name),
+  startEmulator: (config, options) => emulator.startEmulator(sharedRuntime(config), options),
+  stopEmulator: (config, options) => emulator.stopEmulator(sharedRuntime(config), options),
+  pinTarget: (config, from) => emulator.pinTarget(sharedRuntime(config), from),
+  writeDeviceSetting: (config, target, setting) => emulator.writeDeviceSetting(sharedRuntime(config), target, setting),
   deleteAvd: (config, name) => emulator.deleteAvd(sharedRuntime(config), name),
+  errorHint: (error) => emulator.errorHint(error, packageCli),
 };

@@ -6,16 +6,9 @@ import {
   DEFAULT_EMULATOR_SYSTEM_IMAGE,
 } from "./constants.js";
 import { inspectConfiguredAvd, listConfiguredAvds } from "./configuredAvds.js";
-import {
-  buildDefaultEmulatorAvdName,
-  createAvd,
-  enableEmulatorDeveloperSettings,
-  startAvd,
-  waitForBootCompletion,
-  waitForEmulatorRegistration,
-} from "./lifecycle.js";
+import { buildDefaultEmulatorAvdName, createAvd, startAndPrepareEmulator } from "./lifecycle.js";
 import { listRunningEmulators } from "./runningEmulators.js";
-import type { ConfiguredAvd, ProvisionedEmulator } from "./types.js";
+import type { ProvisionedEmulator } from "./types.js";
 
 function buildError(
   code: AndroperatorError["code"],
@@ -25,13 +18,11 @@ function buildError(
   return { code, message, details };
 }
 
-function findBestSupportedAvd(avds: ConfiguredAvd[], desiredName: string): ConfiguredAvd | undefined {
-  const supported = avds.filter((avd) => avd.supported);
-  if (supported.length === 0) return undefined;
-  const preferred = supported.find((avd) => avd.name === desiredName);
-  if (preferred) return preferred;
-  return [...supported].sort((a, b) => a.name.localeCompare(b.name))[0];
-}
+/** Another task has this AVD, or its lease record is unusable. Another AVD may still be free. */
+const BLOCKED_CODES = new Set([
+  "LEASE_HELD", "LEASE_RESERVED", "LEASE_CORRUPT_RECORD", "LEASE_CONFLICTING_RECORDS",
+  ERROR_CODES.EMULATOR_ALREADY_RUNNING, // it is starting or stopping
+]);
 
 export async function provisionEmulator(
   config: RuntimeConfig,
@@ -48,41 +39,26 @@ export async function provisionEmulator(
   const systemImage = options?.systemImage ?? DEFAULT_EMULATOR_SYSTEM_IMAGE;
   const deviceProfile = options?.deviceProfile ?? DEFAULT_EMULATOR_DEVICE_PROFILE;
 
-  const running = await listRunningEmulators(config);
-  const runningSupported = running.find((emulator) => emulator.supported);
-  if (runningSupported) {
-    if (!runningSupported.booted) {
-      await waitForBootCompletion(config, runningSupported.serial);
-    }
-    await enableEmulatorDeveloperSettings(config, runningSupported.serial);
-    return {
-      type: "emulator",
-      avdName: runningSupported.avdName,
-      serial: runningSupported.serial,
-      booted: true,
-      created: false,
-      started: false,
-      reused: true,
-    };
-  }
+  const prepared = async (avdName: string, reused: boolean, created: boolean): Promise<ProvisionedEmulator> => {
+    const { serial, started } = await startAndPrepareEmulator(config, avdName, { reuseRunning: reused });
+    return { type: "emulator", avdName, serial, booted: true, created, started, reused };
+  };
 
-  const configured = await listConfiguredAvds(config);
-  const supportedConfigured = findBestSupportedAvd(configured, desiredName);
-  if (supportedConfigured) {
-    await startAvd(config, supportedConfigured.name);
-    const serial = await waitForEmulatorRegistration(config, supportedConfigured.name);
-    await waitForBootCompletion(config, serial);
-    await enableEmulatorDeveloperSettings(config, serial);
-    return {
-      type: "emulator",
-      avdName: supportedConfigured.name,
-      serial,
-      booted: true,
-      created: false,
-      started: true,
-      reused: true,
-    };
+  // Running emulators first, then the requested name, then the rest by name.
+  const running = (await listRunningEmulators(config)).filter((emulator) => emulator.supported).map((emulator) => emulator.avdName);
+  const configured = (await listConfiguredAvds(config)).filter((avd) => avd.supported).map((avd) => avd.name)
+    .sort((a, b) => Number(b === desiredName) - Number(a === desiredName) || a.localeCompare(b));
+  let blocked: unknown;
+  for (const name of new Set([...running, ...configured])) {
+    try {
+      return await prepared(name, true, false);
+    } catch (error) {
+      if (!BLOCKED_CODES.has((error as { code: string }).code)) throw error;
+      blocked ??= error;
+    }
   }
+  // Waiting or asking for one of these is better than adding another emulator to the host.
+  if (blocked !== undefined) throw blocked;
 
   const desired = await inspectConfiguredAvd(desiredName);
   if (desired.exists && !desired.supported) {
@@ -102,17 +78,5 @@ export async function provisionEmulator(
     });
   }
 
-  await startAvd(config, desiredName);
-  const serial = await waitForEmulatorRegistration(config, desiredName);
-  await waitForBootCompletion(config, serial);
-  await enableEmulatorDeveloperSettings(config, serial);
-  return {
-    type: "emulator",
-    avdName: desiredName,
-    serial,
-    booted: true,
-    created: !desired.exists,
-    started: true,
-    reused: false,
-  };
+  return prepared(desiredName, false, !desired.exists);
 }

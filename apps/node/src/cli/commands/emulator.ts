@@ -1,10 +1,9 @@
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import type { OutputOptions } from "../output.js";
 import { formatError, formatSuccess } from "../output.js";
-import { ERROR_CODES } from "../../contracts/errors.js";
 import { DEFAULT_EMULATOR_DATA_PARTITION_SIZE, DEFAULT_EMULATOR_DEVICE_PROFILE, SUPPORTED_EMULATOR_API_LEVEL } from "../../domain/android-emulators/constants.js";
 import { inspectConfiguredAvd, listConfiguredAvds } from "../../domain/android-emulators/configuredAvds.js";
-import { buildDefaultEmulatorAvdName, createAvd, deleteAvd, enableEmulatorDeveloperSettings, normalizeEmulatorDataPartitionSize, startAvd, stopAvd, waitForBootCompletion, waitForEmulatorRegistration } from "../../domain/android-emulators/lifecycle.js";
+import { buildDefaultEmulatorAvdName, createAvd, deleteAvd, normalizeEmulatorDataPartitionSize, startEmulatorByName, stopEmulatorByName, withEmulatorHint } from "../../domain/android-emulators/lifecycle.js";
 import { provisionEmulator } from "../../domain/android-emulators/provision.js";
 import { listRunningEmulators } from "../../domain/android-emulators/runningEmulators.js";
 import type { Logger } from "../../adapters/logger.js";
@@ -51,7 +50,7 @@ export async function cmdEmulatorList(options: OutputOptions & { logger?: Logger
     const avds = await listConfiguredAvds(config, new Set(running.map((emulator) => emulator.avdName)));
     return formatSuccess({ avds }, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
@@ -62,7 +61,7 @@ export async function cmdEmulatorInspect(name: string, options: OutputOptions & 
     const avd = await inspectConfiguredAvd(name, new Set(running.map((emulator) => emulator.avdName)));
     return formatSuccess(avd, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
@@ -72,7 +71,7 @@ export async function cmdEmulatorStatus(options: OutputOptions & { logger?: Logg
     const devices = await listRunningEmulators(config);
     return formatSuccess({ devices }, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
@@ -94,38 +93,27 @@ export async function cmdEmulatorCreate(options: EmulatorCommandOptions): Promis
     const avd = await inspectConfiguredAvd(name);
     return formatSuccess(avd, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
-export async function cmdEmulatorStart(name: string, options: OutputOptions & { logger?: Logger }): Promise<string> {
+export async function cmdEmulatorStart(name: string, options: OutputOptions & { logger?: Logger; lease?: string }): Promise<string> {
   try {
     const config = getConfig(options.logger);
-    const avd = await inspectConfiguredAvd(name);
-    if (!avd.exists) {
-      throw { code: ERROR_CODES.EMULATOR_NOT_FOUND, message: `AVD ${name} not found` };
-    }
-    const runningList = await listRunningEmulators(config);
-    if (runningList.some((e) => e.avdName === name)) {
-      throw { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running` };
-    }
-    await startAvd(config, name);
-    const serial = await waitForEmulatorRegistration(config, name);
-    await waitForBootCompletion(config, serial);
-    await enableEmulatorDeveloperSettings(config, serial);
+    const { serial } = await startEmulatorByName(config, name, options.lease);
     return formatSuccess({ type: "emulator", avdName: name, serial, booted: true }, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
-export async function cmdEmulatorStop(name: string, options: OutputOptions & { logger?: Logger }): Promise<string> {
+export async function cmdEmulatorStop(name: string, options: OutputOptions & { logger?: Logger; lease?: string }): Promise<string> {
   try {
     const config = getConfig(options.logger);
-    await stopAvd(config, name);
-    return formatSuccess({ ok: true, avdName: name, stopped: true }, options);
+    const result = await stopEmulatorByName(config, name, options.lease);
+    return formatSuccess({ ok: true, ...result }, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
@@ -135,7 +123,7 @@ export async function cmdEmulatorDelete(name: string, options: OutputOptions & {
     await deleteAvd(config, name);
     return formatSuccess({ ok: true, avdName: name, deleted: true }, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }
 
@@ -147,6 +135,6 @@ export async function cmdProvisionEmulator(options: OutputOptions & { logger?: L
     });
     return formatSuccess(result, options);
   } catch (error) {
-    return formatError(error, options);
+    return formatError(withEmulatorHint(error), options);
   }
 }

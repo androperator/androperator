@@ -964,8 +964,8 @@ Usage:
   androperator emulator list [--output <json|pretty>]
   androperator emulator inspect <name> [--output <json|pretty>]
   androperator emulator create [--name <name>] [--storage-size <sizeG>] [--output <json|pretty>]
-  androperator emulator start <name> [--output <json|pretty>]
-  androperator emulator stop <name> [--output <json|pretty>]
+  androperator emulator start <name> [--lease <id>] [--output <json|pretty>]
+  androperator emulator stop <name> [--lease <id>] [--output <json|pretty>]
   androperator emulator delete <name> [--output <json|pretty>]
   androperator emulator status [--output <json|pretty>]
   androperator emulator provision [--storage-size <sizeG>] [--output <json|pretty>]
@@ -973,6 +973,10 @@ Usage:
 
 Notes:
   - Emulator provisioning prefers: running supported emulator, stopped supported AVD, then new AVD creation.
+  - On Apple silicon Macs, commands that change an emulator refuse one that another task has leased.
+    Pass --lease with your own lease ID to start or stop the emulator you hold. Provisioning skips leased
+    emulators and fails, without creating an AVD, when every supported one is taken.
+  - Leases do not stop snapshot, click, type or raw adb commands. Name your own device with --device.
   - New AVDs target Android API 35, a Google Play image, and a 12G data partition by default.
   - When --name is omitted, the AVD name includes the storage size, for example androperator-pixel-12gb.
   - --storage-size accepts positive integer gigabyte values such as 12G, 12GB, or 16G.
@@ -1233,9 +1237,10 @@ COMMANDS["devices"] = {
 COMMANDS["emulator"] = {
   name: "emulator",
   group: "Device Management",
-  documentedFlags: ["--name", "--storage-size"],
+  documentedFlags: ["--name", "--storage-size", "--lease"],
   supportedFlags: (rest) => {
     const sub = rest[0];
+    if (sub === "start" || sub === "stop") return ["--lease"];
     if (sub === "create") return ["--name", "--storage-size", "--size", "--disk-size", "--data-partition-size"];
     if (sub === "provision") return ["--storage-size", "--size", "--disk-size", "--data-partition-size"];
     return [];
@@ -1255,8 +1260,8 @@ COMMANDS["emulator"] = {
   topLevelBlock: `  emulator list                             List configured Android emulators (AVDs)
   emulator inspect <name>                   Show normalized metadata for one AVD
   emulator create [--name <name>]           Create a supported Google Play AVD
-  emulator start <name>                     Start an AVD and wait until Android is ready
-  emulator stop <name>                      Stop a running emulator by AVD name
+  emulator start <name> [--lease <id>]      Start an AVD and wait until Android is ready
+  emulator stop <name> [--lease <id>]       Stop a running emulator by AVD name
   emulator delete <name>                    Delete an AVD by name
   emulator status                           List running emulators and boot state
   emulator provision                        Reuse or create a supported emulator
@@ -1278,13 +1283,13 @@ COMMANDS["emulator"] = {
         dataPartitionSize: await getEmulatorStorageSizeOpt(rest, ["--name", "--storage-size", "--size", "--disk-size", "--data-partition-size"]),
       });
     } else if (sub === "start") {
-      return rest[1]
-        ? (await import("./commands/emulator.js")).cmdEmulatorStart(rest[1], out)
-        : JSON.stringify({ code: "USAGE", message: "emulator start <name>" });
+      return rest[1] && !rest[1].startsWith("--")
+        ? (await import("./commands/emulator.js")).cmdEmulatorStart(rest[1], { ...out, lease: getStringOptStrict(rest, "--lease", ["--lease"]) })
+        : JSON.stringify({ code: "USAGE", message: "emulator start <name> [--lease <id>]" });
     } else if (sub === "stop") {
-      return rest[1]
-        ? (await import("./commands/emulator.js")).cmdEmulatorStop(rest[1], out)
-        : JSON.stringify({ code: "USAGE", message: "emulator stop <name>" });
+      return rest[1] && !rest[1].startsWith("--")
+        ? (await import("./commands/emulator.js")).cmdEmulatorStop(rest[1], { ...out, lease: getStringOptStrict(rest, "--lease", ["--lease"]) })
+        : JSON.stringify({ code: "USAGE", message: "emulator stop <name> [--lease <id>]" });
     } else if (sub === "delete") {
       return rest[1]
         ? (await import("./commands/emulator.js")).cmdEmulatorDelete(rest[1], out)

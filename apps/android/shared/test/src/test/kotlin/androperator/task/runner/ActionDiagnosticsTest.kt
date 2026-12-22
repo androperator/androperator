@@ -225,6 +225,21 @@ class ActionDiagnosticsTest : ActionTest {
         }
     }
 
+    @Test fun `container hidden briefly after a scroll is compared once it returns`() = actionTest {
+        val hidden = tree(containers = 0)
+        val moved = tree(listOf(node("row", "Changed row")))
+        val returned = Fixture(listOf(tree(), hidden, null, hidden, moved), backgroundScope)
+        assertEquals(TaskScrollOutcome.Moved, returned.ui.scrollOnce(settleDelay = Duration.ZERO).outcome)
+        assertEquals(1, returned.dispatches, "Waiting must not repeat the gesture")
+
+        val gone = Fixture(listOf(tree(), hidden), backgroundScope)
+        val result = gone.ui.scrollOnce(settleDelay = Duration.ZERO)
+        assertEquals(TaskScrollOutcome.ContainerLost, result.outcome)
+        assertEquals("container_missing",
+            Json.parseToJsonElement(result.progress!!).jsonObject.getValue("reason").jsonPrimitive.content)
+        assertEquals(1, gone.dispatches)
+    }
+
     @Test fun `platform replacement with identical resource bounds and path cannot reveal scoped target`() = actionTest {
         val before = nestedTree(true, reference = Any())
         val after = nestedTree(false, target = true, reference = Any())

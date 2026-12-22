@@ -104,6 +104,12 @@ Then install your app with `adb -s 127.0.0.1:5570 install <app.apk>`.
 Use a full emulator or device to test the launcher role, system screens or
 interaction with other apps.
 
+Some Android calls fail on DroidSim with or without a session. For example,
+`UserManager.getUserProfiles()` throws a `NullPointerException`, so an app that
+lists installed apps for every profile needs to fall back to
+`Process.myUserHandle()`. If your app stops at an error screen, run it without a
+session first to tell an app problem from a session problem.
+
 ## Related pages
 
 - [Devices](devices.md)

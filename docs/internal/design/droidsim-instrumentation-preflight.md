@@ -148,6 +148,11 @@ text into Compose, swipe, scroll, drag, back, screenshot, unsupported actions,
 cleanup and a second session. A killed app was reported as `SESSION_NOT_RUNNING`
 on both. A wrong signing key was rejected on the emulator but accepted by DroidSim.
 
+A full launcher app was also driven through a session on DroidSim and on a physical
+API 37 device: home, settings, scrolling and typing into a Compose text field. On
+DroidSim it first needed a fallback for `UserManager.getUserProfiles()`, which throws
+there and stopped its home screen from loading.
+
 Observed differences on DroidSim:
 
 - `am force-stop` of the target blocks while instrumentation runs.

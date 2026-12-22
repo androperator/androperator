@@ -47,6 +47,9 @@ per-node sensitivity metadata from hierarchy access.
   recycled after use.
   Re-observation searches all visible nodes for the original identity, independently
   of their current scrollable flag. It never substitutes an eligible descendant.
+- A missing container is re-observed for up to one second before `container_lost`.
+  The same panel hid its list from accessibility for about 600 ms while springing
+  back from the end, so a single look reported a completed scroll as lost.
 - Changed signatures do not prove scrolling when the container both stops being
   scrollable and changes size. A launcher settings panel that collapses when dragged
   past its end showed this: its items moved because the panel closed. That case is

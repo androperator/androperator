@@ -689,6 +689,8 @@ Success and progress data:
   is not comparable, even if the screen appears to have moved. A container that
   remains identifiable but stops reporting `scrollable` can still produce
   comparable progress; eligibility loss alone is not `container_lost`.
+- A container that is missing after the settle delay is checked for up to one more
+  second before the outcome becomes `container_lost`.
 - If the container stops reporting `scrollable` and also changes size, the outcome
   is `unknown` with reason `container_resized`. This happens when dragging past the
   end of a list closes or collapses the panel that holds it.

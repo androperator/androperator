@@ -701,7 +701,7 @@ Behavior:
 ### `POST /android/emulators/:name/stop`
 
 Takes the same optional `lease` as start, and ends that lease, even when the emulator has already
-crashed (`stopped` is then `false`) or no longer responds. Without it, an AVD that another task has
+crashed (`stopped` is then `false`) or no longer responds. Without it, a running AVD that another task has
 leased is refused with `LEASE_HELD`.
 
 ```json
@@ -840,6 +840,7 @@ When a handler returns an enum-backed error from `errors.ts`, `serve.ts` maps it
 | `LEASE_NOT_FOUND` | `404` |
 | `LEASE_MAINTENANCE`, `LEASE_LOCK_TIMEOUT`, `LEASE_HELPER_UNAVAILABLE`, `LEASE_STORE_ERROR` | `503` |
 | `LEASE_HELD`, `LEASE_RESERVED`, `LEASE_EXPIRED` and other lease conflicts | `409` |
+| `EMULATOR_UNKNOWN_AVD` (it runs an AVD from another AVD folder) | `409` |
 | anything else | `500` |
 
 Emulator endpoint errors can also carry `error.details`, such as who holds a lease, and

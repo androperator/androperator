@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import { emulatorBackend } from "../../adapters/android-emulator/index.js";
+import { toLeaseStates } from "../../adapters/android-emulator/packageBackend.js";
 import type { ConfiguredAvdDetails, CreateAvdOptions } from "../../adapters/android-emulator/contracts.js";
 import { getDefaultRuntimeConfig, type RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { createAvd, ensureSystemImageInstalled } from "../../domain/android-emulators/lifecycle.js";
@@ -117,4 +118,20 @@ test("HTTP status tells a caller's mistake, a device in use and an unavailable l
     409: ["LEASE_HELD", "LEASE_RESERVED", "LEASE_EXPIRED", "LEASE_WRONG_DEVICE", "LEASE_PORT_BUSY", "LEASE_NOT_GONE", "EMULATOR_ALREADY_RUNNING"],
     503: ["LEASE_MAINTENANCE", "LEASE_LOCK_TIMEOUT", "LEASE_HELPER_UNAVAILABLE", "LEASE_STORE_ERROR"],
   })) for (const code of codes) assert.equal(mapServeErrorCodeToStatus(code), Number(status), code);
+});
+
+test("a lease state says what runs, where, and which lease holds it", () => {
+  const holder = (kind: string) => ({ kind, lease: `${kind}-id`, heldAs: "Deleted" });
+  const avd = (name: string, state: string, serial: string | null, kind?: string) => ({ name, aliases: [`${name}-alias`], state, serial, holder: kind ? holder(kind) : null });
+  const states = toLeaseStates({
+    avds: [avd("Free", "free", null), avd("Old", "free", null, "idle"), avd("Mine", "unleased-running", "emulator-5554"), avd("Released", "idle", "emulator-5556", "idle"),
+      avd("Leased", "leased", "emulator-5558", "lease"), avd("Expired", "stale", "emulator-5560", "lease"), avd("Booting", "reserved", "emulator-5562", "ordinary")],
+    orphans: [{ holder: holder("lease") }, { holder: null }],
+  });
+  assert.deepEqual(states.map(({ names, serial, runsUnleased, lease }) => [names.join(), serial, runsUnleased, lease]), [
+    ["Free,Free-alias", null, false, undefined], ["Old,Old-alias", null, false, undefined],
+    ["Mine,Mine-alias", "emulator-5554", true, undefined], ["Released,Released-alias", "emulator-5556", true, undefined],
+    ["Leased,Leased-alias", "emulator-5558", false, "lease-id"], ["Expired,Expired-alias", "emulator-5560", false, "lease-id"],
+    ["Booting,Booting-alias", "emulator-5562", false, undefined], ["Deleted", null, false, "lease-id"],
+  ]);
 });

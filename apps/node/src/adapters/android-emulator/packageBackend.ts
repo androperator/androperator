@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { formatCommandLine, runAdb } from "../android-bridge/adbClient.js";
 import type { RuntimeConfig } from "../android-bridge/runtimeConfig.js";
-import type { EmulatorBackend } from "./contracts.js";
+import type { EmulatorBackend, EmulatorLeaseState } from "./contracts.js";
 import { resolveEmulatorPackage } from "./packageSource.js";
 
 const source = resolveEmulatorPackage();
@@ -46,6 +46,22 @@ function sharedRuntime(config: RuntimeConfig): import("@androperator/emulator").
   };
 }
 
+type LeaseHolder = { kind: string; lease: string; heldAs: string } | null;
+
+/** Reduces the package's `lease status` to what the lifecycle commands need. */
+export function toLeaseStates({ avds, orphans }: {
+  avds: { name: string; aliases: string[]; serial: string | null; state: string; holder: LeaseHolder }[];
+  orphans: { holder: LeaseHolder }[];
+}): EmulatorLeaseState[] {
+  const leaseOf = (holder: LeaseHolder) => holder?.kind === "lease" ? holder.lease : undefined;
+  return [
+    ...avds.map(({ name, aliases, serial, state, holder }) =>
+      ({ names: [name, ...aliases], serial, runsUnleased: state === "unleased-running" || state === "idle", lease: leaseOf(holder) })),
+    // An AVD that was deleted while it was leased.
+    ...orphans.flatMap(({ holder }) => holder ? [{ names: [holder.heldAs], serial: null, runsUnleased: false, lease: leaseOf(holder) }] : []),
+  ];
+}
+
 export const packageEmulatorBackend: EmulatorBackend = {
   getAvdRoot: emulator.getAvdRoot,
   inspectConfiguredAvd: emulator.inspectConfiguredAvd,
@@ -64,15 +80,12 @@ export const packageEmulatorBackend: EmulatorBackend = {
   startEmulator: namingEndpoint((config, options) => emulator.startEmulator(sharedRuntime(config), options)),
   stopEmulator: namingEndpoint((config, options) => emulator.stopEmulator(sharedRuntime(config), options)),
   leaseStates: namingEndpoint(async (config) => {
-    if (!emulator.leaseSupport().supported) return undefined;
-    const { avds, orphans } = await emulator.leaseStatus(sharedRuntime(config));
-    const leaseOf = (holder: { kind: string; lease: string } | null) => holder?.kind === "lease" ? holder.lease : undefined;
-    return [
-      ...avds.map(({ name, aliases, serial, state, holder }) =>
-        ({ names: [name, ...aliases], serial, runsUnleased: state === "unleased-running" || state === "idle", lease: leaseOf(holder) })),
-      // An AVD that was deleted while it was leased.
-      ...orphans.flatMap(({ holder }) => holder ? [{ names: [holder.heldAs], serial: null, runsUnleased: false, lease: leaseOf(holder) }] : []),
-    ];
+    try {
+      return toLeaseStates(await emulator.leaseStatus(sharedRuntime(config)));
+    } catch (error) {
+      if ((error as { code?: string }).code === "LEASE_UNSUPPORTED_PLATFORM") return undefined;
+      throw error;
+    }
   }),
   stopLease: namingEndpoint(async (config, lease) => {
     const { avd, stopped } = await emulator.releaseLease(sharedRuntime(config), { lease, stop: true }) as { avd: string; stopped: boolean };

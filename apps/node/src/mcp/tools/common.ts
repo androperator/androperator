@@ -79,6 +79,7 @@ export async function runExecutionTool(
         message: result.envelope.error ?? "Execution failed",
         envelope: result.envelope,
         deviceId: result.deviceId,
+        controller: result.controller,
         terminalSource: result.terminalSource,
       });
     }
@@ -119,6 +120,7 @@ export function createRuntimeConfig() {
 export function buildExecutionSuccessPayload(result: Awaited<ReturnType<typeof runExecution>> & { ok: true }) {
   return {
     deviceId: result.deviceId,
+    controller: result.controller,
     terminalSource: result.terminalSource,
     envelope: result.envelope,
   };

@@ -137,7 +137,7 @@ export function buildSnapshotSuccessResult(payload: Record<string, unknown>, pre
   return { content: [{ type: "text" as const, text: JSON.stringify(output) }], structuredContent: output };
 }
 
-function buildSnapshotPresentationError(error: unknown, result: { deviceId: string; terminalSource: string }): McpToolResult {
+function buildSnapshotPresentationError(error: unknown, result: { deviceId: string; controller?: string; terminalSource: string }): McpToolResult {
   const failure = buildMcpErrorResult({ ...(error as object), ...result });
   // This path is produced only by presentSnapshot after an exclusive write.
   const rawArtifactPath = (error as { rawArtifactPath?: string }).rawArtifactPath;
@@ -229,6 +229,7 @@ export function getCoreMcpTools(
               message: extracted.message,
               envelope: result.envelope,
               deviceId: result.deviceId,
+              controller: result.controller,
               terminalSource: result.terminalSource,
             });
           }
@@ -237,7 +238,7 @@ export function getCoreMcpTools(
           try {
             presentation = await presentSnapshot(result.envelope, parsed);
           } catch (error) {
-            return buildSnapshotPresentationError(error, { deviceId: result.deviceId, terminalSource: result.terminalSource });
+            return buildSnapshotPresentationError(error, { deviceId: result.deviceId, controller: result.controller, terminalSource: result.terminalSource });
           }
           if (parsed.compact) {
             return buildSnapshotSuccessResult({ ...buildExecutionSuccessPayload(result), ...presentation }, presentation);

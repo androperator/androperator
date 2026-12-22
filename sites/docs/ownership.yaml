@@ -153,9 +153,9 @@ command_details:
   recording:
     href: recording.md
     label: api/recording
-  session:
-    href: sessions.md
-    label: App sessions
+  controller:
+    href: controllers.md
+    label: Controllers
   daemon:
     href: daemon.md
     label: Daemon

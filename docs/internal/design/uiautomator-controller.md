@@ -1,7 +1,7 @@
-# App sessions: instrumentation backend preflight and outcome
+# uiautomator controller: preflight and outcome
 
-Status: implemented as `session open`, `session status` and `session close`. See
-[app sessions](../../api/sessions.md) for the public contract and
+Status: implemented as `controller use uiautomator`. See
+[controllers](../../api/controllers.md) for the public contract and
 [section 6](#6-outcome) for what was built. Sections 1 to 5 record the preflight
 as written before implementation.
 Evidence was gathered with DroidSim `0.1.0-bazel` (Android CLI `1.1.17205650`,
@@ -122,8 +122,11 @@ timing, and parity for the commands those sessions use.
 
 ## 6. Outcome
 
-The interface changed from the proposal: a session belongs to a device, not to a
-`--session` id, so existing commands need no new flag.
+The interface changed from the proposal. The choice belongs to a device, not to a
+`--session` id, so existing commands need no new flag. The command is `controller`,
+with the values `operator` and `uiautomator`, because "session" already means
+recording, media, Android Auto and MCP sessions, and did not say what was being
+chosen. Internally, "session" still names the connection to one running runner.
 
 Design:
 
@@ -142,13 +145,13 @@ Design:
 - **Input.** Gestures are replayed as injected motion events. The accessibility
   cache is cleared before each tree read, which DroidSim needs.
 
-Checked with `validation/instrumentation-session/run.mjs` on DroidSim and an API 35
+Checked with `validation/uiautomator-controller/run.mjs` on DroidSim and an API 35
 emulator, using debug and release Operator APKs: click, coordinate tap, long press,
 text into Compose, swipe, scroll, drag, back, screenshot, unsupported actions,
-cleanup and a second session. A killed app was reported as `SESSION_NOT_RUNNING`
+cleanup and a second start. A killed app was reported as `CONTROLLER_NOT_RUNNING`
 on both. A wrong signing key was rejected on the emulator but accepted by DroidSim.
 
-A full launcher app was also driven through a session on DroidSim and on a physical
+A full launcher app was also driven through this controller on DroidSim and on a physical
 API 37 device: home, settings, scrolling and typing into a Compose text field. On
 DroidSim it first needed a fallback for `UserManager.getUserProfiles()`, which throws
 there and stopped its home screen from loading.
@@ -160,12 +163,12 @@ Observed differences on DroidSim:
 
 A debug build of a large launcher app was also driven on an API 37 physical phone:
 snapshot, click, long press, page swipes, feed scroll, back, home, `open` and
-screenshot. It exposed that `open` could not find any app in a session, because the
-first implementation replaced the app list with an empty one. Sessions now query
+screenshot. It exposed that `open` could not find any app, because the
+first implementation replaced the app list with an empty one. The runner now queries
 launchable apps through the target app, and the device check covers `open`.
 
-If the app crashes while starting, `session open` can succeed before the crash. The
-next command then reports `SESSION_NOT_RUNNING`.
+If the app crashes while starting, `controller use uiautomator` can succeed before the crash. The
+next command then reports `CONTROLLER_NOT_RUNNING`.
 
 `am instrument` says only "Process crashed" on both targets, and DroidSim has no
 logcat. The bootstrap therefore installs an uncaught exception handler that sends the

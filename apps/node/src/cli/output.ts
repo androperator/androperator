@@ -34,6 +34,7 @@ export function formatRunExecutionResultForCli(
       {
         envelope: result.envelope,
         deviceId: result.deviceId,
+        controller: result.controller,
         terminalSource: result.terminalSource,
         isCanonicalTerminal: result.terminalSource === "androperator_result",
       },

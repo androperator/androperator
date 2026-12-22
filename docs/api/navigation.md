@@ -387,6 +387,7 @@ The hierarchy below is abbreviated. Package/timing metadata may also be present.
     "error": null
   },
   "deviceId": "<device_serial>",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }

@@ -14,8 +14,8 @@ import type { Execution } from "../../contracts/execution.js";
 import { validateExecution, validatePayloadSize } from "./validateExecution.js";
 import { resolveDevice } from "../devices/resolveDevice.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
-import { getActiveSession } from "../../adapters/android-bridge/activeSession.js";
-import { findUnsupportedSessionAction } from "../session/sessionSupport.js";
+import { describeUiautomatorAlternative, getActiveSession, getController, type Controller } from "../../adapters/android-bridge/activeSession.js";
+import { findUnsupportedSessionAction } from "../controller/actionSupport.js";
 import { broadcastAgentCommand } from "../../adapters/android-bridge/broadcastAgentCommand.js";
 import { waitForResultEnvelope } from "../../adapters/android-bridge/logcatResultReader.js";
 import { runAdb } from "../../adapters/android-bridge/adbClient.js";
@@ -52,7 +52,7 @@ export interface RunExecutionOptions {
 }
 
 export type RunExecutionResult =
-  | { ok: true; envelope: ResultEnvelope; deviceId: string; terminalSource: TerminalSource }
+  | { ok: true; envelope: ResultEnvelope; deviceId: string; controller?: Controller; terminalSource: TerminalSource }
   | { ok: false; error: { code: string; message: string; [k: string]: unknown }; deviceId?: string };
 
 interface PerformExecutionResult {
@@ -641,7 +641,7 @@ async function performExecution(
       ? `androperator operator setup --apk ${getOperatorPackageApkPath(config.operatorPackage)} --device ${deviceId}${config.operatorPackage !== "com.androperator.operator" ? ` --operator-package ${config.operatorPackage}` : ""}`
       : undefined;
     const message = isMissing
-      ? `Operator APK (${config.operatorPackage}) is not installed on ${deviceId}. Install it with: ${installCommand}`
+      ? `Operator APK (${config.operatorPackage}) is not installed on ${deviceId}. Install it with: ${installCommand}. ${describeUiautomatorAlternative(deviceId)}`
       : `${apkCheck.summary}${apkCheck.detail !== undefined ? ` ${apkCheck.detail}` : ""}`;
     options.logger?.emit({
       ts: new Date().toISOString(),
@@ -687,7 +687,8 @@ async function performExecution(
       commandId: execution.commandId,
       taskId: execution.taskId,
       deviceId,
-      message: `Operator APK (${config.operatorPackage}) is installed on ${deviceId}`,
+      message: getController(config) === "operator"
+        ? `Operator APK (${config.operatorPackage}) is installed on ${deviceId}` : apkCheck.summary,
     });
   }
 
@@ -1052,6 +1053,9 @@ export async function runExecution(
   // (either from options or resolved during the process).
   const resolvedDeviceId: string | null = result.deviceId || options.deviceId || null;
   if (resolvedDeviceId !== null) {
+    const controller = getController({ deviceId: resolvedDeviceId });
+    if (result.ok) result.controller = controller;
+    else result.error.controller = controller;
     emitExecution(resolvedDeviceId, execution ?? executionInput, result);
   }
   return result;

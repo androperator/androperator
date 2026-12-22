@@ -41,10 +41,10 @@ export async function cmdObserveSnapshot(options: SnapshotPresentationOptions & 
     if (result.ok && result.envelope.status === "success" && (options.compact || options.rawPath !== undefined)) {
       try {
         const presentation = await presentSnapshot(result.envelope, options);
-        return formatSuccess({ ...presentation, deviceId: result.deviceId, terminalSource: result.terminalSource,
+        return formatSuccess({ ...presentation, deviceId: result.deviceId, controller: result.controller, terminalSource: result.terminalSource,
           isCanonicalTerminal: result.terminalSource === "androperator_result" }, options);
       } catch (error) {
-        return formatError({ ...(error as object), deviceId: result.deviceId, terminalSource: result.terminalSource }, options);
+        return formatError({ ...(error as object), deviceId: result.deviceId, controller: result.controller, terminalSource: result.terminalSource }, options);
       }
     }
     return formatRunExecutionResultForCli(result, options);

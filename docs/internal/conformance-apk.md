@@ -46,5 +46,5 @@ You can use the Conformance APK to verify that Androperator can:
 4. `scroll_and_click` through long lists.
 5. Verify state changes (e.g., counter increments).
 
-It is also the example app for [app sessions](../api/sessions.md); see
-`validation/instrumentation-session/`.
+It is also the example app for the [`uiautomator` controller](../api/controllers.md); see
+`validation/uiautomator-controller/`.

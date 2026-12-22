@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { connect, type Socket } from "node:net";
 import { ERROR_CODES } from "../../contracts/errors.js";
-import { readSessionCrash, type ActiveSession } from "./activeSession.js";
+import { readSessionCrash, useUiautomatorCommand, type ActiveSession } from "./activeSession.js";
 
 const ATTACHED_LINE = "I/AndroperatorSession: attached";
 const SCREENSHOT_PREFIX = "I/AndroperatorSession: [Androperator-Session-Screenshot] ";
@@ -14,20 +14,16 @@ function attach(session: Pick<ActiveSession, "port" | "token">): Socket {
   return socket;
 }
 
-export function sessionNotRunningError(session: Pick<ActiveSession, "deviceId" | "app">, cause: string) {
-  const crash = readSessionCrash(session.deviceId);
-  if (crash !== undefined) {
-    return {
-      code: ERROR_CODES.SESSION_NOT_RUNNING,
-      message: `${session.app} stopped on ${session.deviceId}: ${crash.reason.replace(/\.$/, "")}. ` +
-        (crash.stackTrace === undefined ? "" : `Run 'androperator session status --device ${session.deviceId}' for the stack trace. `) +
-        `To continue, run 'androperator session close --device ${session.deviceId}', then open it again.`,
-    };
-  }
+export function sessionNotRunningError(session: Pick<ActiveSession, "deviceId" | "app" | "startFlags">, cause: string) {
+  const { app, deviceId } = session;
+  const crash = readSessionCrash(deviceId);
+  const problem = crash === undefined
+    ? `The uiautomator controller for ${app} on ${deviceId} is not responding: ${cause}.`
+    : `${app} stopped on ${deviceId}: ${crash.reason.replace(/\.$/, "")}.` +
+      (crash.stackTrace === undefined ? "" : ` For the stack trace, first run 'androperator controller status --device ${deviceId}'.`);
   return {
-    code: ERROR_CODES.SESSION_NOT_RUNNING,
-    message: `The session for ${session.app} on ${session.deviceId} is not responding: ${cause}. ` +
-      `Run 'androperator session close --device ${session.deviceId}', then open it again.`,
+    code: ERROR_CODES.CONTROLLER_NOT_RUNNING,
+    message: `${problem} To restart the app and continue, run: ${useUiautomatorCommand(deviceId, app, session.startFlags)}`,
   };
 }
 
@@ -60,7 +56,7 @@ export function spawnSessionReader(session: ActiveSession) {
  * matched, or before it closed the connection when `until` is omitted.
  */
 export async function requestSession(
-  session: Pick<ActiveSession, "deviceId" | "app" | "port" | "token">,
+  session: Pick<ActiveSession, "deviceId" | "app" | "port" | "token" | "startFlags">,
   request: SessionRequest | undefined,
   options: { timeoutMs: number; signal?: AbortSignal; until?: (line: string) => boolean },
 ): Promise<string> {

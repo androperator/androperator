@@ -205,6 +205,7 @@ The Android runtime emits a `[Androperator-Result]` envelope. The Node CLI wraps
     "error": null
   },
   "deviceId": "<device_serial>",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }
@@ -310,10 +311,10 @@ Use the wrapper shape that matches the surface you called:
 
 | Surface | Success shape | Result-envelope rule |
 | --- | --- | --- |
-| CLI device execution command | `{ "envelope": ..., "deviceId": "...", "terminalSource": "androperator_result", "isCanonicalTerminal": true }` | Read `envelope` with the [result-envelope](#result-envelope) rules. |
+| CLI device execution command | `{ "envelope": ..., "deviceId": "...", "controller": "operator", "terminalSource": "androperator_result", "isCanonicalTerminal": true }` | Read `envelope` with the [result-envelope](#result-envelope) rules. |
 | `androperator exec --validate-only` | `{ "ok": true, "validated": true, "execution": ... }` | Pre-dispatch only; no result envelope exists. |
 | `androperator exec --dry-run` | `{ "ok": true, "dryRun": true, "plan": ... }` | Pre-dispatch only; no result envelope exists. |
-| Serve execution endpoint | `{ "ok": true, "deviceId": "...", "terminalSource": "...", "envelope": ... }` | Read `envelope` with the same [result-envelope](#result-envelope) rules. |
+| Serve execution endpoint | `{ "ok": true, "deviceId": "...", "controller": "operator", "terminalSource": "...", "envelope": ... }` | Read `envelope` with the same [result-envelope](#result-envelope) rules. |
 | MCP execution-backed tool | Tool-specific `structuredContent` containing action output and usually `envelope`. | When present, read `envelope` with the same [result-envelope](#result-envelope) rules. |
 
 `isCanonicalTerminal` is a CLI wrapper field. HTTP serve execution responses do not include it.
@@ -359,7 +360,7 @@ Exact machine-checkable success condition for most CLI device commands:
 3. Node resolves one target device and one Operator package.
 4. Node sends the payload to Android and waits for a `[Androperator-Result]` envelope.
 5. Node post-processes known cases such as snapshot extraction, screenshot capture, settle warnings, and `close_app` normalization.
-6. CLI commands return a JSON wrapper containing the envelope, `deviceId`, `terminalSource`, and `isCanonicalTerminal`.
+6. CLI commands return a JSON wrapper containing the envelope, `deviceId`, `controller`, `terminalSource`, and `isCanonicalTerminal`. `controller` is `operator` or `uiautomator`; see [controllers](controllers.md). Failures that reach a device also include it.
 
 ## Worked Example
 
@@ -390,6 +391,7 @@ Success output shape:
     "error": null
   },
   "deviceId": "<device_serial>",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { ERROR_CODES } from "../../contracts/errors.js";
 
-const KEYSTORE_PASSWORD_ENV = "ANDROPERATOR_SESSION_KEYSTORE_PASSWORD";
+const KEYSTORE_PASSWORD_ENV = "ANDROPERATOR_CONTROLLER_KEYSTORE_PASSWORD";
 const BOOTSTRAP_DEX = fileURLToPath(new URL("../../../session-bootstrap/classes.dex", import.meta.url));
 export const BOOTSTRAP_CLASS = "androperator.session.SessionBootstrap";
 
@@ -63,7 +63,7 @@ export function findAndroidSdkTools(): { buildTools: string; androidJar: string 
   }
   throw {
     code: ERROR_CODES.HOST_DEPENDENCY_MISSING,
-    message: "Opening a session needs Android SDK build-tools and a platform. Install both with sdkmanager, or set ANDROID_HOME.",
+    message: "The uiautomator controller needs Android SDK build-tools and a platform. Install both with sdkmanager, or set ANDROID_HOME.",
     details: { searched: candidates },
   };
 }
@@ -79,8 +79,8 @@ export async function buildRunnerApk(
     const result = await config.runner.run(join(buildTools, tool), args, { cwd: workDir, timeoutMs: 60_000 });
     if (result.code !== 0) {
       throw {
-        code: ERROR_CODES.SESSION_RUNNER_BUILD_FAILED,
-        message: `${tool} failed while preparing the session runner: ${(result.stderr || result.stdout).trim()}`,
+        code: ERROR_CODES.CONTROLLER_RUNNER_BUILD_FAILED,
+        message: `${tool} failed while preparing the uiautomator runner: ${(result.stderr || result.stdout).trim()}`,
         details: { tool, app, keystore: signing.keystore },
       };
     }

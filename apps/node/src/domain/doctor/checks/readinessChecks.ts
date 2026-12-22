@@ -5,7 +5,9 @@ import { ERROR_CODES } from "../../../contracts/errors.js";
 import type { StepResult } from "../../../contracts/result.js";
 import { runExecution } from "../../executions/runExecution.js";
 import { waitForResultEnvelope } from "../../../adapters/android-bridge/logcatResultReader.js";
-import { getActiveSession, isDroidSimHardware, READ_HARDWARE } from "../../../adapters/android-bridge/activeSession.js";
+import {
+  describeUiautomatorAlternative, getActiveSession, isDroidSimHardware, READ_HARDWARE, useUiautomatorCommand,
+} from "../../../adapters/android-bridge/activeSession.js";
 import {
   buildDeviceNotInteractiveError,
   isInteractiveAutomationReady,
@@ -63,7 +65,7 @@ export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorChe
     return {
       id: "readiness.apk.presence",
       status: "pass",
-      summary: `Session open for ${session.app}; the installed Operator is not used.`,
+      summary: `The uiautomator controller for ${session.app} is in use on ${session.deviceId}; the installed Operator is not used.`,
     };
   }
   const listPackages = ["shell", "pm", "list", "packages"];
@@ -123,18 +125,18 @@ export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorChe
 
     const hardware = await runAdb(config, READ_HARDWARE);
     if (hardware.code === 0 && isDroidSimHardware(hardware.stdout)) {
-      const openCommand = `androperator session open <package> --device ${config.deviceId}`;
+      const useCommand = useUiautomatorCommand(config.deviceId);
       return {
         id: "readiness.apk.presence",
         status: "fail",
-        code: ERROR_CODES.SESSION_REQUIRED,
-        summary: "DroidSim cannot run the installed Operator and no session is open.",
-        detail: `Open one for the installed app you want to control: ${openCommand}. Then repeat this command.`,
+        code: ERROR_CODES.CONTROLLER_REQUIRED,
+        summary: "DroidSim needs the uiautomator controller because it cannot run the installed Operator.",
+        detail: `Start it for the installed app you want to control: ${useCommand}. Then repeat this command.`,
         fix: {
-          title: "Open a session",
+          title: "Use the uiautomator controller",
           platform: "any",
-          steps: [{ kind: "manual", value: `Run '${openCommand}' with the package of an installed app you can sign.` }],
-          docsUrl: DOCTOR_DOCS_URLS.sessions,
+          steps: [{ kind: "manual", value: `Run '${useCommand}' with the package of an installed app you can sign.` }],
+          docsUrl: DOCTOR_DOCS_URLS.controllers,
         },
       };
     }
@@ -144,7 +146,7 @@ export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorChe
       status: "fail",
       code: ERROR_CODES.OPERATOR_NOT_INSTALLED,
       summary: "Operator APK not installed.",
-      detail: `Package ${config.operatorPackage} was not found on the device.`,
+      detail: `Package ${config.operatorPackage} was not found on the device. ${describeUiautomatorAlternative(config.deviceId)}`,
       evidence: {
         cliVersion: getCliVersion(),
         operatorPackage: config.operatorPackage,
@@ -201,7 +203,7 @@ export async function checkVersionCompatibility(config: RuntimeConfig): Promise<
     return {
       id: "readiness.version.compatibility",
       status: "pass",
-      summary: "Not checked: the open session runs the Operator APK selected when it was opened.",
+      summary: "Not checked: the uiautomator controller runs the Operator APK selected when it was started.",
     };
   }
   const result = await probeVersionCompatibility(config);

@@ -89,7 +89,7 @@ function reportNeedsSetup(report: DoctorReport): boolean {
     apkPresence
     && (apkPresence.status === "fail" || apkPresence.status === "warn")
     && apkPresence.code !== ERROR_CODES.DEVICE_SHELL_UNAVAILABLE
-    && apkPresence.code !== ERROR_CODES.SESSION_REQUIRED
+    && apkPresence.code !== ERROR_CODES.CONTROLLER_REQUIRED
   ) {
     return true;
   }

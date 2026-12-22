@@ -165,23 +165,19 @@ export const ERROR_CODES = {
   PAYLOAD_TOO_LARGE: "PAYLOAD_TOO_LARGE",
   DOCTOR_FAILED: "DOCTOR_FAILED",
 
-  // Instrumentation sessions
-  /** `session open` could not start the runner; the message carries the device or tool output. */
-  SESSION_OPEN_FAILED: "SESSION_OPEN_FAILED",
-  /** DroidSim cannot run the installed Operator. Run `androperator session open <package>`; nothing was dispatched. */
-  SESSION_REQUIRED: "SESSION_REQUIRED",
-  /** Close the recorded session on this device before opening another. */
-  SESSION_ALREADY_OPEN: "SESSION_ALREADY_OPEN",
-  /** No session is recorded for this device. */
-  SESSION_NOT_FOUND: "SESSION_NOT_FOUND",
-  /** A recorded session no longer answers, for example after the app crashed. Close it, then open it again. */
-  SESSION_NOT_RUNNING: "SESSION_NOT_RUNNING",
+  // uiautomator controller
+  /** `controller use uiautomator` could not start the runner; the message carries the device or tool output. */
+  CONTROLLER_START_FAILED: "CONTROLLER_START_FAILED",
+  /** DroidSim cannot run the installed Operator. Run `androperator controller use uiautomator <package>`; nothing was dispatched. */
+  CONTROLLER_REQUIRED: "CONTROLLER_REQUIRED",
+  /** The uiautomator controller no longer answers, for example after the app crashed. Run `controller use` again. */
+  CONTROLLER_NOT_RUNNING: "CONTROLLER_NOT_RUNNING",
   /** The action needs the installed Operator or a system screen the target lacks; nothing was dispatched. */
-  SESSION_ACTION_UNSUPPORTED: "SESSION_ACTION_UNSUPPORTED",
+  CONTROLLER_ACTION_UNSUPPORTED: "CONTROLLER_ACTION_UNSUPPORTED",
   /** Packaging or signing the runner failed; check the Android SDK tools and `--keystore`. */
-  SESSION_RUNNER_BUILD_FAILED: "SESSION_RUNNER_BUILD_FAILED",
+  CONTROLLER_RUNNER_BUILD_FAILED: "CONTROLLER_RUNNER_BUILD_FAILED",
   /** Android rejected the runner's signature; pass the app's signing keystore with `--keystore`. */
-  SESSION_SIGNATURE_MISMATCH: "SESSION_SIGNATURE_MISMATCH",
+  CONTROLLER_SIGNATURE_MISMATCH: "CONTROLLER_SIGNATURE_MISMATCH",
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

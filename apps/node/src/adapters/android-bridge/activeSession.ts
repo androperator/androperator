@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { ERROR_CODES } from "../../contracts/errors.js";
 import type { RuntimeConfig } from "./runtimeConfig.js";
 
-/** An instrumentation session that replaces the installed Operator for one device while it is open. */
+/** What performs actions on a device: the installed Operator, or a runner using UiAutomation inside one app. */
+export type Controller = "operator" | "uiautomator";
+
+/** The running uiautomator controller of one device. While recorded, it replaces the installed Operator. */
 export interface ActiveSession {
   deviceId: string;
   app: string;
@@ -16,14 +19,16 @@ export interface ActiveSession {
   instrumentPid: number;
   /** DroidSim runs one app process with no launcher, so home and recents do not exist. */
   droidSim: boolean;
-  openedAt: string;
+  startedAt: string;
+  /** Non-default flags it was started with, so that recovery advice repeats them. */
+  startFlags: string[];
 }
 
 export function getSessionDir(): string {
-  const directory = process.env.ANDROPERATOR_SESSION_DIR;
-  if (directory === undefined) return join(homedir(), ".androperator", "sessions");
+  const directory = process.env.ANDROPERATOR_CONTROLLER_DIR;
+  if (directory === undefined) return join(homedir(), ".androperator", "controllers");
   if (directory.trim() === "") {
-    throw { code: ERROR_CODES.EXECUTION_VALIDATION_FAILED, message: "ANDROPERATOR_SESSION_DIR must not be blank" };
+    throw { code: ERROR_CODES.EXECUTION_VALIDATION_FAILED, message: "ANDROPERATOR_CONTROLLER_DIR must not be blank" };
   }
   return directory;
 }
@@ -44,6 +49,20 @@ export function readActiveSession(deviceId: string): ActiveSession | undefined {
 
 export function getActiveSession(config: Pick<RuntimeConfig, "deviceId">): ActiveSession | undefined {
   return config.deviceId === undefined ? undefined : readActiveSession(config.deviceId);
+}
+
+export function getController(config: Pick<RuntimeConfig, "deviceId">): Controller {
+  return getActiveSession(config) === undefined ? "operator" : "uiautomator";
+}
+
+export function useUiautomatorCommand(deviceId: string | undefined, app = "<package>", flags: string[] = []): string {
+  const extra = flags.map(flag => /^[\w@%+=:,./-]+$/.test(flag) ? flag : `"${flag.replace(/["\\$`]/g, "\\$&")}"`);
+  return ["androperator controller use uiautomator", app, ...(deviceId === undefined ? [] : ["--device", deviceId]), ...extra].join(" ");
+}
+
+/** For errors about a missing Operator or accessibility service. */
+export function describeUiautomatorAlternative(deviceId: string | undefined): string {
+  return `To control an app whose signing key you hold without the installed Operator, run: ${useUiautomatorCommand(deviceId)}`;
 }
 
 export function writeActiveSession(session: ActiveSession): void {
@@ -89,7 +108,7 @@ export function readSessionCrash(deviceId: string): SessionCrash | undefined {
 
 export const READ_HARDWARE = ["shell", "getprop", "ro.hardware"];
 
-/** DroidSim runs a single app, so it can only be driven through a session. */
+/** DroidSim runs a single app, so it needs the uiautomator controller. */
 export function isDroidSimHardware(hardware: string): boolean {
   return hardware.trim() === "droidsim";
 }

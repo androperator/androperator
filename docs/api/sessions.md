@@ -2,20 +2,24 @@
 
 ## Purpose
 
-Run Androperator inside an app you build, instead of through the installed
-Operator. This is the only way to use Androperator on DroidSim, which runs one
-app and cannot host the Operator. It also works on emulators and physical devices.
+Control one app you build and sign without installing the Operator or enabling an
+accessibility service. A session runs Androperator inside your app's process and
+reads and controls the screen through Android's `UiAutomation` API, the one that
+UIAutomator tests use. Commands and results stay the same.
 
-## When you need one
+## When to use one
 
-| Target | Before the first command | Commands and results |
+| | Installed Operator | App session |
 | --- | --- | --- |
-| Physical device or emulator | [Install the Operator](../setup.md) once | The same |
-| DroidSim | `androperator session open <package>` | The same, except [these actions](#what-does-not-work) |
+| Setup | [Install the Operator](../setup.md) and grant accessibility once | `androperator session open <package>` for each run of your app |
+| Apps | Any app | One app whose signing key you hold |
+| Targets | Devices and emulators | Devices, emulators and [DroidSim](#droidsim) |
+| App crash | Not reported | [Exception and stack trace](#when-the-app-crashes) |
+| Commands | All | All except [these](#what-does-not-work) |
 
-On DroidSim without a session, commands and `doctor` return `SESSION_REQUIRED`
-with the command to run. Scripts can therefore share every step after setup and
-change only `--device`.
+Use the installed Operator by default. Use a session when you develop the app and
+want its crash reasons, cannot enable an accessibility service, or use DroidSim,
+where a session is the only option.
 
 ## Sources
 
@@ -86,8 +90,45 @@ The keystore password is `android` unless
 ```
 
 `session status` adds `responding`. It is `false` when the app has crashed or
-been stopped; close the session and open it again. Failures use the
-[session error codes](errors.md#session-failures) and exit with code 1.
+been stopped. Failures use the [session error codes](errors.md#session-failures)
+and exit with code 1.
+
+## When the app crashes
+
+The next command, or the one in progress, fails with `SESSION_NOT_RUNNING`. Its
+message names the exception and its root cause. `session status` then exits 0 and
+returns the stack trace:
+
+```json
+{
+  "ok": true,
+  "session": {
+    "deviceId": "emulator-5554",
+    "app": "com.example.app",
+    "runnerPackage": "com.androperator.session.com.example.app",
+    "droidSim": false,
+    "openedAt": "2026-01-01T00:00:00.000Z",
+    "responding": false,
+    "crash": {
+      "reason": "java.lang.IllegalStateException: No account (caused by java.io.IOException: disk)",
+      "stackTrace": "java.lang.IllegalStateException: No account\n\tat com.example.Main..."
+    }
+  }
+}
+```
+
+Read it before closing the session, because `session close` discards it. Then close
+the session and open it again.
+
+- If the app crashes before the session is ready, `session open` fails with
+  `SESSION_OPEN_FAILED` and returns the same object as `details.crash`.
+- `stackTrace` is absent when Android reports only that the process ended, for
+  example after a force-stop or a native crash. The middle of a trace longer than
+  16,000 characters is removed.
+- A crash handler in your app that does not call the previous handler also prevents
+  the stack trace.
+- On DroidSim, an exception thrown directly inside a click handler does not end the
+  app. The click fails with `ACTION_FAILED` and the exception's message.
 
 ## What does not work
 
@@ -105,6 +146,10 @@ On a full device, other accessibility services, including the installed Operator
 can be suspended while a session is open.
 
 ## DroidSim
+
+DroidSim runs one app and cannot host the Operator, so it always needs a session.
+Without one, commands and `doctor` return `SESSION_REQUIRED` with the command to run.
+Once a session is open, scripts can share every step and change only `--device`.
 
 DroidSim is experimental, and Android CLI hides it behind an environment variable.
 This starts an instance that ADB sees as `127.0.0.1:5570`:

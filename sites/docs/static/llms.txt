@@ -17,7 +17,7 @@ Load the page matching the current task. These references describe the source bu
 - Selectors: exact matching, strictness and containers: https://docs.androperator.com/api/selectors/
 - Scoped selection: repeated rows and ambiguity: https://docs.androperator.com/api/scoped-selection/
 - Devices, package discovery and emulator CLI routing: https://docs.androperator.com/api/devices/
-- App sessions: DroidSim, or an app you build and sign: https://docs.androperator.com/api/sessions/
+- App sessions: control an app you build without the installed Operator, read its crashes, or use DroidSim: https://docs.androperator.com/api/sessions/
 - Budgets and distinct timeout outcomes: https://docs.androperator.com/api/timeouts/
 
 ## Observe and retain evidence

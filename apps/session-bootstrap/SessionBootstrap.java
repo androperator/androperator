@@ -9,7 +9,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.reflect.InvocationTargetException;
+import org.json.JSONObject;
 
 /**
  * Instrumentation entry point for "androperator session open".
@@ -20,13 +23,41 @@ import java.lang.reflect.InvocationTargetException;
  */
 public final class SessionBootstrap extends Instrumentation {
     private static final String PAYLOAD = "operator.apk";
+    private static final int MAX_TRACE = 16_000;
     private Bundle arguments;
 
     @Override
     public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         this.arguments = arguments;
+        reportCrashes();
         start();
+    }
+
+    /** "am instrument" says only that the process crashed, and DroidSim has no logcat, so send the reason. */
+    private void reportCrashes() {
+        Thread.UncaughtExceptionHandler platform = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                StringWriter trace = new StringWriter();
+                error.printStackTrace(new PrintWriter(trace, true));
+                Bundle status = new Bundle();
+                // Quoted onto one line: "am instrument -r" output is parsed by line.
+                status.putString("androperatorSessionCrash", JSONObject.quote(shorten(trace.toString())));
+                sendStatus(0, status);
+            } catch (Throwable ignored) {
+                // Reporting must never replace the crash itself.
+            } finally {
+                if (platform != null) platform.uncaughtException(thread, error);
+            }
+        });
+    }
+
+    /** Keeps the exception at the top and the root cause at the bottom of a very long trace. */
+    private static String shorten(String trace) {
+        int half = MAX_TRACE / 2;
+        if (trace.length() <= MAX_TRACE) return trace;
+        return trace.substring(0, half) + "\n...\n" + trace.substring(trace.length() - half);
     }
 
     @Override

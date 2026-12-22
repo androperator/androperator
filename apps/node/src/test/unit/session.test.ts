@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { getSessionPath, writeActiveSession, type ActiveSession } from "../../adapters/android-bridge/activeSession.js";
+import { getSessionPath, readSessionCrash, writeActiveSession, type ActiveSession } from "../../adapters/android-bridge/activeSession.js";
 import { broadcastAgentCommand } from "../../adapters/android-bridge/broadcastAgentCommand.js";
 import { waitForResultEnvelope } from "../../adapters/android-bridge/logcatResultReader.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { captureSessionScreenshot, requestSession } from "../../adapters/android-bridge/sessionTransport.js";
 import type { Execution, ExecutionAction } from "../../contracts/execution.js";
 import { checkApkPresence, checkVersionCompatibility, runHandshake } from "../../domain/doctor/checks/readinessChecks.js";
-import { openFailure, parseInstrumentOutput } from "../../domain/session/lifecycle.js";
+import { getSessionStatus, openFailure, parseInstrumentOutput } from "../../domain/session/lifecycle.js";
 import { buildRunnerManifest, getRunnerPackage } from "../../domain/session/runnerApk.js";
 import { findUnsupportedSessionAction } from "../../domain/session/sessionSupport.js";
 
@@ -67,6 +67,7 @@ async function startRunner(onRequest: (request: { type: string; payload?: string
 afterEach(() => {
   servers.splice(0).forEach(server => server.close());
   rmSync(getSessionPath(deviceId, "json"), { force: true });
+  rmSync(getSessionPath(deviceId, "log"), { force: true });
 });
 after(() => rmSync(directory, { recursive: true, force: true }));
 
@@ -128,6 +129,52 @@ describe("session transport", () => {
   it("keeps the session file private", () => {
     writeActiveSession(session);
     assert.equal(statSync(getSessionPath(deviceId, "json")).mode & 0o777, 0o600);
+  });
+});
+
+describe("app crash during a session", () => {
+  const trace = 'java.lang.IllegalStateException: bad "state"\n\tat com.example.Main(Main.kt:1)\nCaused by: java.io.IOException: disk\n';
+  const started = "INSTRUMENTATION_STATUS: androperatorSession=tcp:5123\nINSTRUMENTATION_STATUS_CODE: 0\n";
+  const ended = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n";
+  const log = (text: string) => writeFileSync(getSessionPath(deviceId, "log"), text);
+  const goneRunner = async () => {
+    const gone = await startRunner(() => {});
+    await new Promise(resolve => servers.splice(0)[0].close(resolve));
+    writeActiveSession(gone);
+  };
+
+  it("names the exception in the next command and gives the stack trace in status", async () => {
+    await goneRunner();
+    log(`${started}INSTRUMENTATION_STATUS: androperatorSessionCrash=${JSON.stringify(trace)}\nINSTRUMENTATION_STATUS_CODE: 0\n${ended}`);
+    const result = await run();
+    assert.ok(!result.ok && "code" in result && "error" in result);
+    assert.equal(result.code, "SESSION_NOT_RUNNING");
+    assert.match(String(result.error), /com\.example\.app stopped .*IllegalStateException: bad "state" \(caused by java\.io\.IOException: disk\)\. Run 'androperator session status/);
+    const status = await getSessionStatus(getDefaultRuntimeConfig({ deviceId }));
+    assert.equal(status.responding, false);
+    assert.deepEqual(status.crash, { reason: 'java.lang.IllegalStateException: bad "state" (caused by java.io.IOException: disk)', stackTrace: trace.trimEnd() });
+  });
+
+  it("does not repeat a root cause that the exception already names", () => {
+    const wrapped = "java.lang.RuntimeException: Unable to start: java.io.IOException: disk\nCaused by: java.io.IOException: disk";
+    log(`INSTRUMENTATION_STATUS: androperatorSessionCrash=${JSON.stringify(wrapped)}\n`);
+    assert.equal(readSessionCrash(deviceId)?.reason, "java.lang.RuntimeException: Unable to start: java.io.IOException: disk");
+  });
+
+  it("falls back to Android's description when no exception was reported", () => {
+    log(started + ended);
+    assert.deepEqual(readSessionCrash(deviceId), { reason: "Process crashed." });
+  });
+
+  it("reports no crash while the app runs or when there is no log", () => {
+    assert.equal(readSessionCrash(deviceId), undefined);
+    log(started);
+    assert.equal(readSessionCrash(deviceId), undefined);
+  });
+
+  it("ignores a crash line that is still being written", () => {
+    log(`${started}INSTRUMENTATION_STATUS: androperatorSessionCrash="java.lang.Ill`);
+    assert.equal(readSessionCrash(deviceId), undefined);
   });
 });
 

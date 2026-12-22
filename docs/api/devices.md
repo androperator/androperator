@@ -316,6 +316,7 @@ share one. The standalone `androperator-emulator lease` command, from the
   emulator that another task has leased. The error names the holder in `details` and
   the next safe step in `hint`.
 - Pass `--lease <id>` to `emulator start` or `emulator stop` for the emulator you hold.
+  Stopping it with your lease also ends the lease.
 - Leases do not guard `snapshot`, `click`, `type`, other device commands or raw `adb`.
   Pass the serial you were given with `--device`, and use no other.
 

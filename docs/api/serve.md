@@ -700,7 +700,7 @@ Behavior:
 <a id="endpoint-post-android-emulators-name-stop"></a>
 ### `POST /android/emulators/:name/stop`
 
-Takes the same optional `lease` as start. Without it, an AVD that another task has
+Takes the same optional `lease` as start, and ends that lease. Without it, an AVD that another task has
 leased is refused with `LEASE_HELD`.
 
 ```json

@@ -974,8 +974,8 @@ Usage:
 Notes:
   - Emulator provisioning prefers: running supported emulator, stopped supported AVD, then new AVD creation.
   - On Apple silicon Macs, commands that change an emulator refuse one that another task has leased.
-    Pass --lease with your own lease ID to start or stop the emulator you hold. Provisioning skips leased
-    emulators and fails, without creating an AVD, when every supported one is taken.
+    Pass --lease with your own lease ID to start or stop the emulator you hold; stopping it ends the lease.
+    Provisioning skips leased emulators and fails, without creating an AVD, when every supported one is taken.
   - Leases do not stop snapshot, click, type or raw adb commands. Name your own device with --device.
   - New AVDs target Android API 35, a Google Play image, and a 12G data partition by default.
   - When --name is omitted, the AVD name includes the storage size, for example androperator-pixel-12gb.

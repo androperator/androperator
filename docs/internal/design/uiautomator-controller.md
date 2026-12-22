@@ -175,5 +175,40 @@ logcat. The bootstrap therefore installs an uncaught exception handler that send
 stack trace as an instrumentation status, then passes the crash to Android's own
 handler. The host already keeps that output, so the reason survives the app process.
 
+### Frame timing while attached
+
+Measured on a Pixel 10 Pro (API 37) with a fresh layout in a minified, profileable
+release build of a Compose launcher. `adb shell input` drove every gesture. The attached
+controller took one snapshot first, then stayed idle while frames were timed with
+`gfxinfo framestats`. Each state had four rounds, interleaved with the others.
+
+| Gesture | Controller | Gestures | Frame p50 | Frame p90 | Missed deadlines |
+| --- | --- | --- | --- | --- | --- |
+| Open drawer | none | 20 | 12.1 ms | 26.0 ms | 9.0% |
+| Open drawer | `operator` | 20 | 12.1 ms | 25.9 ms | 9.1% |
+| Open drawer | `uiautomator` | 20 | 12.0 ms | 25.8 ms | 8.9% |
+| Close drawer | none | 20 | 11.4 ms | 18.7 ms | 3.1% |
+| Close drawer | `operator` | 20 | 11.5 ms | 19.3 ms | 3.7% |
+| Close drawer | `uiautomator` | 20 | 11.1 ms | 18.9 ms | 3.3% |
+| Drag an icon | none | 24 | 11.6 ms | 24.7 ms | 10.5% |
+| Drag an icon | `operator` | 24 | 12.9 ms | 27.4 ms | 15.1% |
+| Drag an icon | `uiautomator` | 24 | 11.8 ms | 24.6 ms | 10.7% |
+
+- `operator` made the drag slightly slower. All four of its rounds missed more deadlines
+  (14.4-15.5%) than any round in the other states (10.0-11.4%).
+- `uiautomator` showed no difference from no controller beyond the variation between
+  rounds.
+- An earlier report of a 76-80 ms drag p90 with services on, against 9 ms with them off,
+  was not reproduced. It used Operator 1.3.1 with three Operator-family services enabled,
+  and its two states were not measured side by side. Which difference explains the gap is
+  unknown.
+
+This does not cover commands that read the screen during an animation, several services
+at once, other apps or other devices. There was no frame-timeline trace to cross-check
+`gfxinfo`. Take final performance numbers with no controller attached.
+
+On API 37 `dumpsys accessibility` reports the connection as `Ui Automation[...]`, with a
+space. A check for `UiAutomation` misses it.
+
 Not established: other API levels, class isolation on a full device by direct
-comparison, large apps on DroidSim, and any performance claim.
+comparison, and large apps on DroidSim.

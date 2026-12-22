@@ -16,6 +16,7 @@ Androperator can now control one app that you sign through Android's `UiAutomati
 - **Added:** `emulator start` and `emulator stop` accepted `--lease <id>`, and the matching HTTP endpoints accepted `lease`, to act as the lease's holder. Leases need a Mac with Apple silicon.
 - **Changed:** On Macs with Apple silicon, `emulator start`, `stop`, `delete` and `create` refused an emulator that another task had leased, with `LEASE_HELD`. `emulator provision` skipped leased emulators.
 - **Changed:** On Linux and Intel Macs, `emulator stop` refused an emulator whose AVD is not in the AVD folder that Androperator uses, with `EMULATOR_UNKNOWN_AVD`.
+- **Changed:** Updated the bundled emulator dependency to `@androperator/emulator` 0.4.1.
 - **Changed:** Refused a local copy of `@androperator/emulator` older than the pinned version. Update an old sibling checkout or set `ANDROPERATOR_EMULATOR_SOURCE=published`.
 - **Changed:** Kept the Node test suite away from connected devices and Android SDK tools.
 - **Fixed:** `emulator stop` could stop an emulator that `adb` shows as offline on Macs with Apple silicon.

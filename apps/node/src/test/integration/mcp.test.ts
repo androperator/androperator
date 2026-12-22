@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { SYSTEM_KEYS } from "../../contracts/keys.js";
 import assert from "node:assert";
 import { afterEach, beforeEach, describe, it } from "node:test";

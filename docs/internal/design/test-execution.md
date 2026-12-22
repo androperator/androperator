@@ -35,6 +35,12 @@ building. `npm --prefix apps/node run test:unit` limits discovery to
 explicit file discovery, independent of shell glob expansion. Do not run another
 Node build concurrently with tests: the build replaces `dist/`.
 
+Node tests never reach connected devices or the Android SDK. The runner loads
+`src/test/support/noRealDevices.ts` into every test file: `adb` reports no
+devices, and `emulator`, `sdkmanager` and `avdmanager` refuse. A test file that
+drives the CLI, MCP or HTTP server without its own stand-in also imports that
+module first, so that running the file directly with `node --test` is safe too.
+
 ## Adding tests
 
 No runner changes are needed when adding Node or Android test files:

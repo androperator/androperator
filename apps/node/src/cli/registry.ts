@@ -320,9 +320,10 @@ Options:
 
 Notes:
   - While a session is open, snapshot, click, type and other commands for that device use it automatically.
-  - Commands and results are the same on DroidSim, emulators and physical devices.
+  - Works on physical devices, emulators and DroidSim, through UiAutomation instead of an accessibility service.
   - DroidSim always needs a session. Elsewhere, use one only when you do not want the installed Operator.
   - Opening a session restarts the app. Closing it stops the app.
+  - If the app crashes, session status returns the exception and stack trace until you close the session.
   - Requires Android SDK build-tools and a platform on this machine.
   - Set ANDROPERATOR_SESSION_KEYSTORE_PASSWORD when the keystore password is not "android".
   - Toasts, on-screen logs, recording, notifications, media and wallpaper need the installed Operator.
@@ -1092,7 +1093,7 @@ COMMANDS["session"] = {
   supportedFlags: (rest) => rest[0] === "open" || rest[0] === "start" ? [...SESSION_OPEN_FLAGS] : [],
   flagAliases: CLOSE_TARGET_FLAG_ALIASES,
   topLevelBlock: `  session open <package> [--device <id>] [--keystore <path>]
-                                            Control one app you build, including on DroidSim
+                                            Control one app you build, without the installed Operator
   session status [--device <id>]            Report the open session and whether it responds
   session close [--device <id>]             End the session and remove its runner`,
   help: HELP_SESSION,

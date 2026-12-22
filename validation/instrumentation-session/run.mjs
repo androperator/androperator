@@ -111,6 +111,31 @@ try {
     fails('SESSION_NOT_RUNNING', 'snapshot');
   }
   assert.equal(cli('session', 'close').ok, true);
+
+  // A crash must name the exception, whether the next command or one already running finds it.
+  assert.equal(open().ok, true, 'session for a crash');
+  ok('click', '--text', 'Open List');
+  ok('wait', '--text', 'Crash');
+  ok('click', '--text', 'Crash');
+  const crashed = cli('wait', '--text', 'never shown');
+  assert.equal(crashed.code, 'SESSION_NOT_RUNNING');
+  assert.match(crashed.message, /IllegalStateException: Conformance crash/);
+  const { crash } = cli('session', 'status').session;
+  assert.match(crash.stackTrace, /MainActivity\.kt:\d+/);
+  assert.match(crash.stackTrace, /Caused by: java\.lang\.RuntimeException: Root cause/);
+  assert.equal(cli('session', 'close').ok, true);
+
+  const failedOpen = open('--activity', 'androperator.conformance.CrashActivity');
+  if (failedOpen.ok) {
+    // The session can be ready just before the activity crashes.
+    fails('SESSION_NOT_RUNNING', 'snapshot');
+    assert.match(cli('session', 'status').session.crash.reason, /Conformance startup crash/);
+    assert.equal(cli('session', 'close').ok, true);
+  } else {
+    assert.equal(failedOpen.code, 'SESSION_OPEN_FAILED');
+    assert.match(failedOpen.message, /Conformance startup crash/);
+    assert.ok(failedOpen.details.crash.stackTrace);
+  }
   // adb lists every device's forwards regardless of -s.
   const forwards = adb('forward', '--list').split('\n').filter(line => line.startsWith(`${device} `));
   assert.ok(!forwards.some(line => line.includes('androperator-session-')), 'forward still present');

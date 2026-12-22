@@ -1,4 +1,4 @@
-# DroidSim instrumentation backend: preflight and outcome
+# App sessions: instrumentation backend preflight and outcome
 
 Status: implemented as `session open`, `session status` and `session close`. See
 [app sessions](../../api/sessions.md) for the public contract and
@@ -165,7 +165,12 @@ first implementation replaced the app list with an empty one. Sessions now query
 launchable apps through the target app, and the device check covers `open`.
 
 If the app crashes while starting, `session open` can succeed before the crash. The
-next command then reports `SESSION_NOT_RUNNING`; the cause is in the device's crash log.
+next command then reports `SESSION_NOT_RUNNING`.
+
+`am instrument` says only "Process crashed" on both targets, and DroidSim has no
+logcat. The bootstrap therefore installs an uncaught exception handler that sends the
+stack trace as an instrumentation status, then passes the crash to Android's own
+handler. The host already keeps that output, so the reason survives the app process.
 
 Not established: other API levels, class isolation on a full device by direct
 comparison, large apps on DroidSim, and any performance claim.

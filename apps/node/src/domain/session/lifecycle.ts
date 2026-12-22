@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { runAdb } from "../../adapters/android-bridge/adbClient.js";
 import {
-  getSessionDir, getSessionPath, isDroidSimHardware, READ_HARDWARE, readActiveSession, removeActiveSession, writeActiveSession, type ActiveSession,
+  getSessionDir, getSessionPath, isDroidSimHardware, READ_HARDWARE, readActiveSession, readSessionCrash, removeActiveSession, writeActiveSession, type ActiveSession, type SessionCrash,
 } from "../../adapters/android-bridge/activeSession.js";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { requestSession } from "../../adapters/android-bridge/sessionTransport.js";
@@ -208,9 +208,13 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
     writeActiveSession(session);
     return summarize(session);
   } catch (error) {
+    const crash = readSessionCrash(deviceId);
     if (instrument.pid !== undefined && isProcessAlive(instrument.pid)) process.kill(instrument.pid, "SIGTERM");
     await cleanUpDevice(device, { app, runnerPackage, droidSim, port });
     removeActiveSession(deviceId);
+    if (crash?.stackTrace !== undefined) {
+      throw { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `${app} crashed while the session was opening: ${crash.reason}`, details: { crash } };
+    }
     throw error;
   }
 }
@@ -239,9 +243,11 @@ export async function closeSession(config: RuntimeConfig): Promise<SessionSummar
   return summarize(session);
 }
 
-export async function getSessionStatus(config: RuntimeConfig): Promise<SessionSummary & { responding: boolean }> {
+export async function getSessionStatus(config: RuntimeConfig): Promise<SessionSummary & { responding: boolean; crash?: SessionCrash }> {
   const session = await requireSession(config);
-  return { ...summarize(session), responding: await isSessionResponding(session) };
+  const responding = await isSessionResponding(session);
+  const crash = responding ? undefined : readSessionCrash(session.deviceId);
+  return { ...summarize(session), responding, ...(crash === undefined ? {} : { crash }) };
 }
 
 async function requireSession(config: RuntimeConfig): Promise<ActiveSession> {

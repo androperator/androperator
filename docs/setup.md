@@ -182,8 +182,8 @@ adb kill-server && adb start-server
 
 If more than one target is connected, record the serial you will use and pass `--device <serial>` on every later command.
 
-DroidSim is the exception to the next steps: it cannot run the Operator. Install
-your app on it and open an [app session](api/sessions.md) instead.
+To control only an app you build and sign, you can skip the Operator and open an
+[app session](api/sessions.md) instead. DroidSim always needs one.
 
 <a id="setup-step-install-operator-apk"></a>
 ## 3. Install the Operator APK

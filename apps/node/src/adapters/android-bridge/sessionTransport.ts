@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { connect, type Socket } from "node:net";
 import { ERROR_CODES } from "../../contracts/errors.js";
-import type { ActiveSession } from "./activeSession.js";
+import { readSessionCrash, type ActiveSession } from "./activeSession.js";
 
 const ATTACHED_LINE = "I/AndroperatorSession: attached";
 const SCREENSHOT_PREFIX = "I/AndroperatorSession: [Androperator-Session-Screenshot] ";
@@ -15,6 +15,15 @@ function attach(session: Pick<ActiveSession, "port" | "token">): Socket {
 }
 
 export function sessionNotRunningError(session: Pick<ActiveSession, "deviceId" | "app">, cause: string) {
+  const crash = readSessionCrash(session.deviceId);
+  if (crash !== undefined) {
+    return {
+      code: ERROR_CODES.SESSION_NOT_RUNNING,
+      message: `${session.app} stopped on ${session.deviceId}: ${crash.reason.replace(/\.$/, "")}. ` +
+        (crash.stackTrace === undefined ? "" : `Run 'androperator session status --device ${session.deviceId}' for the stack trace. `) +
+        `To continue, run 'androperator session close --device ${session.deviceId}', then open it again.`,
+    };
+  }
   return {
     code: ERROR_CODES.SESSION_NOT_RUNNING,
     message: `The session for ${session.app} on ${session.deviceId} is not responding: ${cause}. ` +

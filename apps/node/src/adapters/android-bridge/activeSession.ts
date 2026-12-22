@@ -56,6 +56,37 @@ export function removeActiveSession(deviceId: string): void {
   rmSync(getSessionPath(deviceId, "log"), { force: true });
 }
 
+export interface SessionCrash {
+  /** The exception and its message, or Android's description when no exception was reported. */
+  reason: string;
+  stackTrace?: string;
+}
+
+/** Android often wraps the real failure, for example in "Unable to start activity", so add the root cause. */
+function describeCrash(stackTrace: string): string {
+  const thrown = stackTrace.split("\n", 1)[0];
+  const rootCause = stackTrace.match(/^Caused by: .*$/gm)?.at(-1)?.slice("Caused by: ".length);
+  return rootCause === undefined || thrown.includes(rootCause) ? thrown : `${thrown} (caused by ${rootCause})`;
+}
+
+/** Why the app under test died, read from the `am instrument` output that the session keeps. */
+export function readSessionCrash(deviceId: string): SessionCrash | undefined {
+  let output: string;
+  try {
+    output = readFileSync(getSessionPath(deviceId, "log"), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+  const reported = output.match(/^INSTRUMENTATION_STATUS: androperatorSessionCrash=(".*")\r?$/m);
+  if (reported) {
+    const stackTrace = (JSON.parse(reported[1]) as string).trimEnd();
+    return { reason: describeCrash(stackTrace), stackTrace };
+  }
+  const described = output.match(/^INSTRUMENTATION_RESULT: longMsg=(.*\S)/m) ?? output.match(/^INSTRUMENTATION_RESULT: shortMsg=(.*\S)/m);
+  return described ? { reason: described[1] } : undefined;
+}
+
 export const READ_HARDWARE = ["shell", "getprop", "ro.hardware"];
 
 /** DroidSim runs a single app, so it can only be driven through a session. */

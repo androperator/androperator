@@ -283,10 +283,10 @@ Recovery:
 | Code | Meaning and recovery |
 | --- | --- |
 | `SESSION_REQUIRED` | The target is DroidSim, which cannot run the installed Operator, and no session is open. Nothing was dispatched. Run `androperator session open <package>`, then repeat the command. |
-| `SESSION_OPEN_FAILED` | The app is not installed, or the runner did not install or start. The message carries the device's reason. |
+| `SESSION_OPEN_FAILED` | The app is not installed, it crashed while starting, or the runner did not install or start. The message carries the reason, and `details.crash` holds a crash's stack trace. |
 | `SESSION_ALREADY_OPEN` | A session is recorded for this device. Close it first. |
 | `SESSION_NOT_FOUND` | No session is recorded for this device. |
-| `SESSION_NOT_RUNNING` | The session stopped responding, for example after an app crash. An action already sent may have run. Close the session, then open it again. |
+| `SESSION_NOT_RUNNING` | The session stopped responding. After an app crash the message names the exception, and `session status` returns the [stack trace](sessions.md#when-the-app-crashes). An action already sent may have run. Close the session, then open it again. |
 | `SESSION_ACTION_UNSUPPORTED` | The action cannot run in a session. Nothing was dispatched. |
 | `SESSION_RUNNER_BUILD_FAILED` | The runner could not be packaged or signed. Check the Android SDK build-tools and `--keystore`. |
 | `SESSION_SIGNATURE_MISMATCH` | The runner's key differs from the installed app's. Pass the app's keystore with `--keystore`. |

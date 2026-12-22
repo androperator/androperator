@@ -18,6 +18,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Lets the session check open an app that crashes at startup. -->
+        <activity android:name=".CrashActivity" android:exported="false" />
     </application>
 
 </manifest>

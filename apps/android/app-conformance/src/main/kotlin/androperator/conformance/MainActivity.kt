@@ -1,6 +1,8 @@
 package androperator.conformance
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,6 +27,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             ConformanceApp()
         }
+    }
+}
+
+class CrashActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        throw IllegalStateException("Conformance startup crash")
     }
 }
 
@@ -127,11 +136,17 @@ fun HomeScreen(onOpenList: () -> Unit) {
 fun ListScreen(onBack: () -> Unit, onRowClick: (String) -> Unit) {
     val items = (0..199).map { "row_$it" }
     Column(modifier = Modifier.fillMaxSize()) {
-        Button(
-            onClick = onBack,
-            modifier = Modifier.padding(16.dp).testTag("btn_back")
-        ) {
-            Text("Back")
+        Row(modifier = Modifier.statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(onClick = onBack, modifier = Modifier.testTag("btn_back")) { Text("Back") }
+            Button(
+                // Posted, because DroidSim hands an exception thrown inside a click back to the caller.
+                onClick = {
+                    Handler(Looper.getMainLooper()).post {
+                        throw IllegalStateException("Conformance crash", RuntimeException("Root cause"))
+                    }
+                },
+                modifier = Modifier.testTag("btn_crash")
+            ) { Text("Crash") }
         }
         LazyColumn(
             modifier = Modifier

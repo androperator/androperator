@@ -85,6 +85,22 @@ describe("emulator lifecycle", () => {
     }
   });
 
+  it("stops an offline emulator, and says who holds it when it is leased", async (t) => {
+    const { calls, emulators } = fakeEmulators(t, { Pixel: { serial: "emulator-5554", offline: true }, Held: { serial: "emulator-5556", offline: true, lease: "0123abcd" } });
+    await assert.rejects(stopEmulatorByName(config, "Held"), code("LEASE_HELD"));
+    assert.deepEqual(await stopEmulatorByName(config, "Pixel"), { avdName: "Pixel", stopped: true });
+    assert.equal(emulators.Pixel.serial, undefined);
+    assert.deepEqual(calls, ["stop emulator-5556", "stop emulator-5554"]);
+  });
+
+  it("does not call an emulator stopped that runs before adb lists it", async (t) => {
+    const { calls } = fakeEmulators(t, { Pixel: {} });
+    t.mock.method(emulatorBackend, "leaseStates", async () => [{ names: ["Pixel"], serial: null, runsUnleased: true }]);
+    await assert.rejects(stopEmulatorByName(config, "Pixel"),
+      { code: ERROR_CODES.EMULATOR_NOT_RUNNING, message: "Emulator Pixel is starting or stopping, and adb does not list it; try again in a minute", details: { name: "Pixel" } });
+    assert.deepEqual(calls, []);
+  });
+
   it("refuses a lease ID that no emulator has", async (t) => {
     const { calls } = fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
     await assert.rejects(stopEmulatorByName(config, "Pixel", "ffffffff"),

@@ -56,6 +56,8 @@ export interface StartedEmulator {
 export interface EmulatorLeaseState {
   /** The AVD's name first, then its aliases. */
   names: string[];
+  /** Where it runs, or where its record says it does. */
+  serial: string | null;
   runsUnleased: boolean;
   lease?: string;
 }

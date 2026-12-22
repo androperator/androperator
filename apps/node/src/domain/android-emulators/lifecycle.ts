@@ -1,6 +1,6 @@
 import { emulatorBackend } from "../../adapters/android-emulator/index.js";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
-import type { StartedEmulator } from "../../adapters/android-emulator/contracts.js";
+import type { EmulatorLeaseState, StartedEmulator } from "../../adapters/android-emulator/contracts.js";
 import { ERROR_CODES } from "../../contracts/errors.js";
 import { DEFAULT_EMULATOR_AVD_NAME, DEFAULT_EMULATOR_DATA_PARTITION_SIZE,
   DEFAULT_EMULATOR_DEVICE_PROFILE, DEFAULT_EMULATOR_SYSTEM_IMAGE } from "./constants.js";
@@ -83,14 +83,13 @@ export async function startAndPrepareEmulator(
 export async function startEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<StartedEmulator> {
   // Checked first: the package would wait for someone else's emulator to boot, and would take an
   // emulator that its last holder left running for the next task.
-  if (lease === undefined && (await resolveRunningEmulatorByName(config, name) || await runsUnleased(config, name))) throw alreadyRunning(name);
+  if (lease === undefined && (await resolveRunningEmulatorByName(config, name) || (await leaseStateOf(config, name))?.runsUnleased)) throw alreadyRunning(name);
   return startAndPrepareEmulator(config, name, { lease });
 }
 
-/** Sees an emulator that adb cannot use yet, or any more, and so does not list as running. */
-async function runsUnleased(config: RuntimeConfig, name: string): Promise<boolean> {
-  const states = await emulatorBackend.leaseStates(config);
-  return states?.some((state) => state.runsUnleased && state.names.some((other) => isSameAvdName(other, name))) ?? false;
+/** Also knows an emulator that adb lists as offline, and that `listRunningEmulators` therefore leaves out. */
+async function leaseStateOf(config: RuntimeConfig, name: string): Promise<EmulatorLeaseState | undefined> {
+  return (await emulatorBackend.leaseStates(config))?.find((state) => state.names.some((other) => isSameAvdName(other, name)));
 }
 
 /** With `lease`, ends that lease too, also when its emulator has crashed or does not respond. */
@@ -106,12 +105,17 @@ export async function stopEmulatorByName(config: RuntimeConfig, name: string, le
     return emulatorBackend.stopLease(config, lease);
   }
   const running = await resolveRunningEmulatorByName(config, name);
-  if (!running) throw { code: ERROR_CODES.EMULATOR_NOT_RUNNING, message: `Emulator ${name} is not running`, details: { name } };
-  const { stopped } = await emulatorBackend.stopEmulator(config, { serial: running.serial, lease });
-  return { avdName: running.avdName, stopped };
+  const state = running ? undefined : await leaseStateOf(config, name);
+  const serial = running?.serial ?? state?.serial;
+  if (!serial) {
+    throw { code: ERROR_CODES.EMULATOR_NOT_RUNNING, details: { name }, message: state?.runsUnleased
+      ? `Emulator ${name} is starting or stopping, and adb does not list it; try again in a minute` : `Emulator ${name} is not running` };
+  }
+  const { stopped } = await emulatorBackend.stopEmulator(config, { serial, lease });
+  return { avdName: running?.avdName ?? state!.names[0], stopped };
 }
 
-function alreadyRunning(name: string) {
+export function alreadyRunning(name: string) {
   const hint = emulatorBackend.alreadyRunningHint(name);
   return { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running`, details: { name },
     ...(hint === undefined ? {} : { hint }) };

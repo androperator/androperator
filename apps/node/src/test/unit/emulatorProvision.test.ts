@@ -8,6 +8,7 @@ import { fakeEmulators, SETTINGS } from "./fakes/fakeEmulators.js";
 import { FakeProcessRunner } from "./fakes/FakeProcessRunner.js";
 
 const config = getDefaultRuntimeConfig({ runner: new FakeProcessRunner() });
+const code = (expected: string) => (error: { code: string }) => error.code === expected;
 const result = (avdName: string, serial: string, flags: { created: boolean; started: boolean; reused: boolean }) =>
   ({ type: "emulator", avdName, serial, booted: true, ...flags });
 
@@ -64,6 +65,38 @@ describe("emulator provisioning", () => {
       assert.match(error.hint, /emulator-5554.*lease status.*lease recover --avd/);
       return true;
     });
+  });
+
+  it("skips a running emulator that is offline or does not respond", async (t) => {
+    const timeout = { code: "EMULATOR_BOOT_TIMEOUT", message: "timed out", details: { serial: "emulator-5554" } };
+    const settings = { code: "ADB_QUERY_FAILED", message: "settings put timed out" };
+    for (const [stuck, tried] of [
+      [{ serial: "emulator-5554", offline: true }, []], // the package would wait four minutes for it
+      [{ serial: "emulator-5554", startError: { code: "LEASE_BOOT_UNCONFIRMED", message: "no boot ID" } }, ["start A"]],
+      [{ serial: "emulator-5554", startError: timeout }, ["start A"]],
+      [{ serial: "emulator-5554", pinError: settings }, ["start A", 'pin {"serial":"emulator-5554"}']],
+    ] as const) {
+      const { calls, emulators } = fakeEmulators(t, { A: { ...stuck }, B: {} });
+      assert.equal((await provisionEmulator(config)).avdName, "B");
+      assert.deepEqual(calls, [...tried, "start B", 'pin {"handle":{"launched":"B"}}', ...SETTINGS]);
+      calls.length = 0;
+      delete emulators.B;
+      await assert.rejects(provisionEmulator(config), (error: { code: string }) =>
+        error.code === ("offline" in stuck ? "EMULATOR_ALREADY_RUNNING" : "pinError" in stuck ? "EMULATOR_START_FAILED" : stuck.startError.code));
+      assert.deepEqual(calls, tried);
+      t.mock.restoreAll();
+    }
+  });
+
+  it("does not leave an emulator that it launched itself for another", async (t) => {
+    const timeout = { code: "EMULATOR_BOOT_TIMEOUT", message: "timed out", details: { serial: "emulator-5560" } };
+    const settings = { code: "ADB_QUERY_FAILED", message: "settings put timed out" };
+    for (const [avd, expected] of [[{ startError: timeout }, "EMULATOR_BOOT_TIMEOUT"], [{ settingError: settings }, "EMULATOR_START_FAILED"]] as const) {
+      const { calls } = fakeEmulators(t, { A: avd, B: {} });
+      await assert.rejects(provisionEmulator(config), code(expected));
+      assert.ok(!calls.includes("start B"));
+      t.mock.restoreAll();
+    }
   });
 
   it("reports the first refusal and creates nothing when every supported emulator is taken", async (t) => {

@@ -59,6 +59,7 @@ export function fakeEmulators(t: TestContext, emulators: Record<string, FakeEmul
     if (!avd) throw { code: "EMULATOR_NOT_FOUND", message: `No AVD named ${name}`, details: { name } };
     if (avd.startError) throw avd.startError;
     refuseUnlessHeld(name, lease);
+    if (avd.offline) throw { code: "EMULATOR_BOOT_TIMEOUT", message: `Timed out waiting for ${avd.serial}`, details: { serial: avd.serial } };
     const started = avd.serial === undefined;
     avd.serial ??= "emulator-5560";
     return { avdName: name, serial: avd.serial, booted: true, started, handle: started && !lease ? { launched: name } : null };
@@ -71,7 +72,7 @@ export function fakeEmulators(t: TestContext, emulators: Record<string, FakeEmul
     return { avdName, serial, stopped: true };
   });
   t.mock.method(emulatorBackend, "leaseStates", async () => Object.entries(emulators)
-    .map(([name, avd]) => ({ names: [name, `${name}-alias`], runsUnleased: avd.serial !== undefined && !avd.lease, lease: avd.lease })));
+    .map(([name, avd]) => ({ names: [name, `${name}-alias`], serial: avd.serial ?? null, runsUnleased: avd.serial !== undefined && !avd.lease, lease: avd.lease })));
   t.mock.method(emulatorBackend, "stopLease", async (_config: unknown, lease: string) => {
     calls.push(`stop lease ${lease}`);
     const [avdName, avd] = Object.entries(emulators).find(([, { lease: held }]) => held === lease)!;

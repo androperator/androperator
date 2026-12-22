@@ -68,10 +68,10 @@ export const packageEmulatorBackend: EmulatorBackend = {
     const { avds, orphans } = await emulator.leaseStatus(sharedRuntime(config));
     const leaseOf = (holder: { kind: string; lease: string } | null) => holder?.kind === "lease" ? holder.lease : undefined;
     return [
-      ...avds.map(({ name, aliases, state, holder }) =>
-        ({ names: [name, ...aliases], runsUnleased: state === "unleased-running" || state === "idle", lease: leaseOf(holder) })),
+      ...avds.map(({ name, aliases, serial, state, holder }) =>
+        ({ names: [name, ...aliases], serial, runsUnleased: state === "unleased-running" || state === "idle", lease: leaseOf(holder) })),
       // An AVD that was deleted while it was leased.
-      ...orphans.flatMap(({ holder }) => holder ? [{ names: [holder.heldAs], runsUnleased: false, lease: leaseOf(holder) }] : []),
+      ...orphans.flatMap(({ holder }) => holder ? [{ names: [holder.heldAs], serial: null, runsUnleased: false, lease: leaseOf(holder) }] : []),
     ];
   }),
   stopLease: namingEndpoint(async (config, lease) => {

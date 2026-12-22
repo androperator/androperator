@@ -39,6 +39,15 @@ describe("emulator CLI help and usage", () => {
     assert.match(stdout, /emulator inspect <name>/);
   });
 
+  it("rejects a start or stop without a name or without a lease value", async () => {
+    for (const sub of ["start", "stop"]) {
+      for (const args of [[sub], [sub, "--lease", "0123abcd"], [sub, "Pixel", "--lease"]]) {
+        const { stdout } = await runCli(["emulator", ...args]);
+        assert.strictEqual(JSON.parse(stdout).code, "USAGE", args.join(" "));
+      }
+    }
+  });
+
   it("shows usage for missing provision target", async () => {
     const { stdout, code } = await runCli(["provision"]);
     assert.strictEqual(code, 0);

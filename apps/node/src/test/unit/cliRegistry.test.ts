@@ -335,6 +335,12 @@ describe("record synonym dispatches to recording handler", () => {
     );
   });
 
+  it("emulator start and stop accept a lease", () => {
+    for (const sub of ["start", "stop"]) {
+      assert.deepStrictEqual(resolveSupportedFlagsFromRegistry(COMMANDS.emulator, [sub]), ["--lease"]);
+    }
+  });
+
   it("emulator provision exposes storage-size aliases", () => {
     assert.deepStrictEqual(
       resolveSupportedFlagsFromRegistry(COMMANDS.emulator, ["provision"]),

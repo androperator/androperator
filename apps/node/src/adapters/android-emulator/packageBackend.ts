@@ -5,7 +5,7 @@ import type { EmulatorBackend } from "./contracts.js";
 import { resolveEmulatorPackage } from "./packageSource.js";
 
 const source = resolveEmulatorPackage();
-const emulator: typeof import("@androperator/device-manager") = await import(source.entry);
+const emulator: typeof import("@androperator/emulator") = await import(source.entry);
 
 const packageCli = formatCommandLine(process.execPath, [join(source.root, "dist/cli.js")]);
 
@@ -17,7 +17,7 @@ export function adbEndpoint(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /** Retain consumer SDK paths, injected runner, serial routing and structured ADB diagnostics. */
-function sharedRuntime(config: RuntimeConfig): import("@androperator/device-manager").RuntimeConfig {
+function sharedRuntime(config: RuntimeConfig): import("@androperator/emulator").RuntimeConfig {
   return {
     ...config,
     adbEndpoint: adbEndpoint(),

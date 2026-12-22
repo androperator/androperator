@@ -1,245 +1,86 @@
-import { afterEach, beforeEach, describe, it } from "node:test";
-import assert from "node:assert";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { emulatorBackend } from "../../adapters/android-emulator/index.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { ERROR_CODES } from "../../contracts/errors.js";
 import { provisionEmulator } from "../../domain/android-emulators/provision.js";
+import { fakeEmulators, SETTINGS } from "./fakes/fakeEmulators.js";
 import { FakeProcessRunner } from "./fakes/FakeProcessRunner.js";
 
-async function writeAvd(homeDir: string, name: string, configIni: string): Promise<void> {
-  const avdRoot = join(homeDir, ".android", "avd");
-  await mkdir(join(avdRoot, `${name}.avd`), { recursive: true });
-  await writeFile(join(avdRoot, `${name}.avd`, "config.ini"), configIni, "utf8");
-  await writeFile(join(avdRoot, `${name}.ini`), "target=android-35\n", "utf8");
-}
-
-// Queue 4 successful tool availability checks (adb, emulator, sdkmanager, avdmanager)
-function queueToolChecks(runner: FakeProcessRunner) {
-  runner.queueResult({ code: 0, stdout: "usage", stderr: "" });
-  runner.queueResult({ code: 0, stdout: "usage", stderr: "" });
-  runner.queueResult({ code: 0, stdout: "usage", stderr: "" });
-  runner.queueResult({ code: 0, stdout: "usage", stderr: "" });
-}
+const config = getDefaultRuntimeConfig({ runner: new FakeProcessRunner() });
+const result = (avdName: string, serial: string, flags: { created: boolean; started: boolean; reused: boolean }) =>
+  ({ type: "emulator", avdName, serial, booted: true, ...flags });
 
 describe("emulator provisioning", () => {
-  const originalHome = process.env.HOME;
-  let testHome: string;
-
-  beforeEach(async () => {
-    testHome = await mkdtemp(join(tmpdir(), "androperator-emulator-provision-test-"));
-    process.env.HOME = testHome;
+  it("reuses a running supported emulator before starting another", async (t) => {
+    const { calls } = fakeEmulators(t, { "androperator-pixel-12gb": {}, Running: { serial: "emulator-5554" } });
+    assert.deepEqual(await provisionEmulator(config), result("Running", "emulator-5554", { created: false, started: false, reused: true }));
+    assert.deepEqual(calls, ["start Running", 'pin {"serial":"emulator-5554"}', ...SETTINGS]);
   });
 
-  afterEach(() => {
-    process.env.HOME = originalHome;
+  it("starts the default AVD when none are running", async (t) => {
+    fakeEmulators(t, { A: {}, "androperator-pixel-12gb": {} });
+    assert.deepEqual(await provisionEmulator(config), result("androperator-pixel-12gb", "emulator-5560", { created: false, started: true, reused: true }));
   });
 
-  it("reuses a running supported emulator immediately", async () => {
-    await writeAvd(
-      testHome,
-      "androperator-pixel",
-      [
-        "PlayStore.enabled=true",
-        "abi.type=arm64-v8a",
-        "image.sysdir.1=system-images/android-35/google_apis_playstore/arm64-v8a/",
-        "hw.device.name=pixel_7",
-      ].join("\n")
-    );
+  it("starts the first supported AVD by name when the default does not exist", async (t) => {
+    fakeEmulators(t, { C: {}, B: {}, A: { apiLevel: 36 } });
+    assert.deepEqual(await provisionEmulator(config), result("B", "emulator-5560", { created: false, started: true, reused: true }));
+  });
 
-    const runner = new FakeProcessRunner();
-    queueToolChecks(runner);
-    runner.queueResult({ code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "OK\nandroperator-pixel\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // sys.boot_completed
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // dev.bootcomplete
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // development_settings_enabled
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // adb_enabled
+  it("creates a supported AVD when none exist", async (t) => {
+    const { calls } = fakeEmulators(t, { Other: { apiLevel: 36, serial: "emulator-5554" } });
+    assert.deepEqual(await provisionEmulator(config, { dataPartitionSize: "20GB" }),
+      result("androperator-pixel-20gb", "emulator-5560", { created: true, started: true, reused: false }));
+    assert.deepEqual(calls, ["create androperator-pixel-20gb 20GB", "start androperator-pixel-20gb",
+      'pin {"handle":{"launched":"androperator-pixel-20gb"}}', ...SETTINGS]);
+  });
 
-    const config = getDefaultRuntimeConfig({ runner });
-    const result = await provisionEmulator(config);
-
-    assert.deepStrictEqual(result, {
-      type: "emulator",
-      avdName: "androperator-pixel",
-      serial: "emulator-5554",
-      booted: true,
-      created: false,
-      started: false,
-      reused: true,
+  it("skips emulators that others hold and leaves them unchanged", async (t) => {
+    const { calls } = fakeEmulators(t, {
+      Leased: { serial: "emulator-5554", lease: "0123abcd" },
+      Reserved: { startError: { code: "LEASE_RESERVED", message: "reserved" } },
+      Corrupt: { startError: { code: "LEASE_CORRUPT_RECORD", message: "corrupt" } },
+      Conflicting: { startError: { code: "LEASE_CONFLICTING_RECORDS", message: "conflicting" } },
+      Booting: { startError: { code: "EMULATOR_ALREADY_RUNNING", message: "starting or stopping" } },
+      Free: {},
     });
+    assert.equal((await provisionEmulator(config)).avdName, "Free");
+    assert.deepEqual(calls, ["start Leased", "start Booting", "start Conflicting", "start Corrupt", "start Free",
+      'pin {"handle":{"launched":"Free"}}', ...SETTINGS]);
   });
 
-  it("waits for boot completion when reusing an unbooted running emulator", async () => {
-    await writeAvd(
-      testHome,
-      "androperator-pixel",
-      [
-        "PlayStore.enabled=true",
-        "abi.type=arm64-v8a",
-        "image.sysdir.1=system-images/android-35/google_apis_playstore/arm64-v8a/",
-        "hw.device.name=pixel_7",
-      ].join("\n")
-    );
-
-    const runner = new FakeProcessRunner();
-    queueToolChecks(runner);
-    // listRunningEmulators: device found but not yet booted
-    runner.queueResult({ code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "OK\nandroperator-pixel\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "0\n", stderr: "" }); // sys.boot_completed = 0
-    runner.queueResult({ code: 0, stdout: "0\n", stderr: "" }); // dev.bootcomplete = 0
-    // waitForBootCompletion polling: both props now 1
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // sys.boot_completed
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // dev.bootcomplete
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // development_settings_enabled
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // adb_enabled
-
-    const config = getDefaultRuntimeConfig({ runner });
-    const result = await provisionEmulator(config);
-
-    assert.strictEqual(result.avdName, "androperator-pixel");
-    assert.strictEqual(result.serial, "emulator-5554");
-    assert.strictEqual(result.booted, true);
-    assert.strictEqual(result.reused, true);
-    assert.strictEqual(result.started, false);
-    assert.strictEqual(result.created, false);
+  it("reports the first refusal and creates nothing when every supported emulator is taken", async (t) => {
+    const { calls } = fakeEmulators(t, {
+      Leased: { serial: "emulator-5554", lease: "0123abcd" },
+      Reserved: { startError: { code: "LEASE_RESERVED", message: "reserved" } },
+    });
+    await assert.rejects(provisionEmulator(config),
+      { code: "LEASE_HELD", message: "Leased is leased", details: { avd: "Leased", holder: { purpose: "tests" } } });
+    assert.deepEqual(calls, ["start Leased", "start Reserved"]);
   });
 
-  it("starts a supported configured AVD when none are running", async () => {
-    await writeAvd(
-      testHome,
-      "androperator-pixel",
-      [
-        "PlayStore.enabled=true",
-        "abi.type=arm64-v8a",
-        "image.sysdir.1=system-images/android-35/google_apis_playstore/arm64-v8a/",
-        "hw.device.name=pixel_7",
-      ].join("\n")
-    );
-
-    const runner = new FakeProcessRunner();
-    queueToolChecks(runner);
-    runner.queueResult({ code: 0, stdout: "List of devices attached\n", stderr: "" }); // no running emulators
-    runner.queueResult({ code: 0, stdout: "androperator-pixel\n", stderr: "" }); // emulator -list-avds
-    // waitForEmulatorRegistration: first poll finds no device, second finds it
-    runner.queueResult({ code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "OK\nandroperator-pixel\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "0\n", stderr: "" }); // not booted yet (registration poll)
-    runner.queueResult({ code: 0, stdout: "0\n", stderr: "" });
-    // waitForBootCompletion
-    runner.queueResult({ code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "OK\nandroperator-pixel\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // sys.boot_completed
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // dev.bootcomplete
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // development_settings_enabled
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // adb_enabled
-
-    const config = getDefaultRuntimeConfig({ runner });
-    const result = await provisionEmulator(config);
-
-    assert.strictEqual(result.avdName, "androperator-pixel");
-    assert.strictEqual(result.serial, "emulator-5554");
-    assert.strictEqual(result.created, false);
-    assert.strictEqual(result.started, true);
-    assert.strictEqual(result.reused, true);
+  it("stops at a failure that another AVD would not avoid", async (t) => {
+    const { calls } = fakeEmulators(t, { A: { startError: { code: "LEASE_MAINTENANCE", message: "paused" } }, B: {} });
+    await assert.rejects(provisionEmulator(config), { code: "LEASE_MAINTENANCE", message: "paused" });
+    assert.deepEqual(calls, ["start A"]);
   });
 
-  it("creates a new supported AVD when none exist", async () => {
-    const runner = new FakeProcessRunner();
-    queueToolChecks(runner);
-    runner.queueResult({ code: 0, stdout: "List of devices attached\n", stderr: "" }); // no running emulators
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // emulator -list-avds: empty
-    runner.queueResult({ code: 0, stdout: "Installed packages:\n", stderr: "" }); // sdkmanager --list_installed
-    runner.queueResult({ code: 0, stdout: "licenses accepted", stderr: "" }); // sdkmanager --licenses
-    runner.queueResult({ code: 0, stdout: "installed", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "system-images;android-35;google_apis_playstore;arm64-v8a\n", stderr: "" });
-    runner.queueResult(
-      { code: 0, stdout: "created", stderr: "" },
-      () => writeAvd(
-        testHome,
-        "androperator-pixel-20gb",
-        [
-          "PlayStore.enabled=true",
-          "abi.type=arm64-v8a",
-          "disk.dataPartition.size=6G",
-          "image.sysdir.1=system-images/android-35/google_apis_playstore/arm64-v8a/",
-          "hw.device.name=pixel_7",
-        ].join("\n")
-      )
-    ); // avdmanager create avd
-    // waitForEmulatorRegistration
-    runner.queueResult({ code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "OK\nandroperator-pixel-20gb\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // sys.boot_completed
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" }); // dev.bootcomplete
-    // waitForBootCompletion
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "1\n", stderr: "" });
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // development_settings_enabled
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // adb_enabled
-
-    const config = getDefaultRuntimeConfig({ runner });
-    const result = await provisionEmulator(config, { dataPartitionSize: "20GB" });
-
-    assert.strictEqual(result.created, true);
-    assert.strictEqual(result.started, true);
-    assert.strictEqual(result.reused, false);
-    assert.strictEqual(result.avdName, "androperator-pixel-20gb");
-    assert.deepStrictEqual(runner.calls.find((call) => call.command === config.avdmanagerPath && call.args[0] === "create")?.args, [
-      "create", "avd", "--force", "--name", "androperator-pixel-20gb",
-      "--package", "system-images;android-35;google_apis_playstore;arm64-v8a",
-      "--device", "pixel_7",
-    ]);
-    const configIni = await readFile(join(testHome, ".android", "avd", "androperator-pixel-20gb.avd", "config.ini"), "utf8");
-    assert.match(configIni, /^disk\.dataPartition\.size=20G$/m);
+  it("refuses to auto-provision an existing unsupported default AVD", async (t) => {
+    const { calls } = fakeEmulators(t, { "androperator-pixel-12gb": { apiLevel: 34 } });
+    await assert.rejects(provisionEmulator(config), (error: { code: string }) => error.code === ERROR_CODES.EMULATOR_UNSUPPORTED);
+    assert.deepEqual(calls, []);
   });
 
-  it("refuses to auto-provision an existing unsupported default AVD", async () => {
-    await writeAvd(
-      testHome,
-      "androperator-pixel-12gb",
-      [
-        "PlayStore.enabled=false",
-        "abi.type=x86_64",
-        "image.sysdir.1=system-images/android-34/google_apis/x86_64/",
-        "hw.device.name=pixel_9",
-      ].join("\n")
-    );
-
+  it("throws ANDROID_SDK_TOOL_MISSING before looking for emulators when an SDK tool is unavailable", async (t) => {
     const runner = new FakeProcessRunner();
-    queueToolChecks(runner);
-    runner.queueResult({ code: 0, stdout: "List of devices attached\n", stderr: "" }); // no running emulators
-    runner.queueResult({ code: 0, stdout: "", stderr: "" }); // emulator -list-avds: empty
-
-    const config = getDefaultRuntimeConfig({ runner });
-    await assert.rejects(
-      () => provisionEmulator(config),
-      (error: unknown) => {
-        const typed = error as { code: string };
-        assert.strictEqual(typed.code, ERROR_CODES.EMULATOR_UNSUPPORTED);
-        return true;
-      }
-    );
-  });
-
-  it("throws ANDROID_SDK_TOOL_MISSING when a required SDK tool is unavailable", async () => {
-    const runner = new FakeProcessRunner();
-    // checkRequiredEmulatorTools checks all 4 tools unconditionally
     runner.queueResult({ code: 0, stdout: "usage", stderr: "" }); // adb ok
     runner.queueResult({ code: 127, stdout: "", stderr: "", error: Object.assign(new Error("ENOENT"), { code: "ENOENT" }) }); // emulator missing
     runner.queueResult({ code: 0, stdout: "usage", stderr: "" }); // sdkmanager ok
     runner.queueResult({ code: 0, stdout: "usage", stderr: "" }); // avdmanager ok
-
-    const config = getDefaultRuntimeConfig({ runner });
-    await assert.rejects(
-      () => provisionEmulator(config),
-      (error: unknown) => {
-        const typed = error as { code: string };
-        assert.strictEqual(typed.code, ERROR_CODES.ANDROID_SDK_TOOL_MISSING);
-        return true;
-      }
-    );
+    const list = t.mock.method(emulatorBackend, "listRunningEmulators", async () => []);
+    await assert.rejects(provisionEmulator(getDefaultRuntimeConfig({ runner })),
+      (error: { code: string }) => error.code === ERROR_CODES.ANDROID_SDK_TOOL_MISSING);
+    assert.equal(list.mock.callCount(), 0);
   });
 });

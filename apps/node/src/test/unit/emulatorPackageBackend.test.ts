@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { packageEmulatorBackend as backend } from "../../adapters/android-emulator/packageBackend.js";
+import { adbEndpoint, packageEmulatorBackend as backend } from "../../adapters/android-emulator/packageBackend.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { createAndroperatorLogger } from "../../adapters/logger.js";
 import { FakeProcessRunner } from "./fakes/FakeProcessRunner.js";
@@ -32,7 +32,30 @@ test("package ADB bridge clears ambient serial for discovery and logs each selec
   assert.equal(events.filter((event) => event === "adb.command:emulator-5554").length, 3);
 });
 
-test("package refuses inconclusive discovery and preserves error codes", async () => {
+const leasesSupported = process.platform === "darwin" && process.arch === "arm64";
+
+test("adapter names the ADB server that adb itself would use", () => {
+  assert.equal(adbEndpoint({}), "tcp:localhost:5037");
+  assert.equal(adbEndpoint({ ANDROID_ADB_SERVER_PORT: "5038" }), "tcp:localhost:5038");
+  assert.equal(adbEndpoint({ ANDROID_ADB_SERVER_ADDRESS: "::1", ANDROID_ADB_SERVER_PORT: "5038" }), "tcp:[::1]:5038");
+  assert.equal(adbEndpoint({ ADB_SERVER_SOCKET: "tcp:5039", ANDROID_ADB_SERVER_PORT: "5038" }), "tcp:5039");
+});
+
+test("guarded operations refuse an ADB server that leases cannot cover, before any command", { skip: !leasesSupported && "no leases here" }, async () => {
+  const runner = new FakeProcessRunner();
+  const config = getDefaultRuntimeConfig({ runner });
+  for (const run of [
+    () => backend.startEmulator(config, { name: "test-avd" }),
+    () => backend.stopEmulator(config, { serial: "emulator-5554" }),
+    () => backend.pinTarget(config, { serial: "emulator-5554" }),
+    () => backend.deleteAvd(config, "test-avd"),
+    () => backend.createAvd(config, { name: "test-avd", systemImage: image, deviceProfile: "pixel_7", dataPartitionSize: "12G", replace: true, acceptLicenses: true }),
+  ]) await assert.rejects(run, (error: { code: string }) => error.code === "LEASE_REMOTE_ENDPOINT");
+  assert.equal(runner.calls.length, 0);
+});
+
+// Where leases work, the package's lease engine does this discovery and its own tests cover it.
+test("package refuses inconclusive discovery and preserves error codes", { skip: leasesSupported && "covered by leases here" }, async () => {
   const runner = new FakeProcessRunner();
   runner.queueResult({ code: 1, stdout: "", stderr: "adb unavailable" });
   const config = getDefaultRuntimeConfig({ runner });

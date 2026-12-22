@@ -1,6 +1,6 @@
 import type { RuntimeConfig } from "../android-bridge/runtimeConfig.js";
 import type { AndroidSdkTool } from "../android-sdk/hostToolClient.js";
-import type { EmulatorHandle, PinnedTarget } from "@androperator/device-manager";
+import type { EmulatorHandle, PinnedTarget } from "@androperator/emulator";
 
 export type { EmulatorHandle, PinnedTarget };
 

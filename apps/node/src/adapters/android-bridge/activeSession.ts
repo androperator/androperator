@@ -55,3 +55,10 @@ export function removeActiveSession(deviceId: string): void {
   rmSync(getSessionPath(deviceId, "json"), { force: true });
   rmSync(getSessionPath(deviceId, "log"), { force: true });
 }
+
+export const READ_HARDWARE = ["shell", "getprop", "ro.hardware"];
+
+/** DroidSim runs a single app, so it can only be driven through a session. */
+export function isDroidSimHardware(hardware: string): boolean {
+  return hardware.trim() === "droidsim";
+}

@@ -282,6 +282,7 @@ Recovery:
 
 | Code | Meaning and recovery |
 | --- | --- |
+| `SESSION_REQUIRED` | The target is DroidSim, which cannot run the installed Operator, and no session is open. Nothing was dispatched. Run `androperator session open <package>`, then repeat the command. |
 | `SESSION_OPEN_FAILED` | The app is not installed, or the runner did not install or start. The message carries the device's reason. |
 | `SESSION_ALREADY_OPEN` | A session is recorded for this device. Close it first. |
 | `SESSION_NOT_FOUND` | No session is recorded for this device. |

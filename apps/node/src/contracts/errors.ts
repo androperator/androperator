@@ -168,6 +168,8 @@ export const ERROR_CODES = {
   // Instrumentation sessions
   /** `session open` could not start the runner; the message carries the device or tool output. */
   SESSION_OPEN_FAILED: "SESSION_OPEN_FAILED",
+  /** DroidSim cannot run the installed Operator. Run `androperator session open <package>`; nothing was dispatched. */
+  SESSION_REQUIRED: "SESSION_REQUIRED",
   /** Close the recorded session on this device before opening another. */
   SESSION_ALREADY_OPEN: "SESSION_ALREADY_OPEN",
   /** No session is recorded for this device. */

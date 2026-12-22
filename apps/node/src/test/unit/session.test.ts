@@ -14,7 +14,7 @@ import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeCo
 import { captureSessionScreenshot, requestSession } from "../../adapters/android-bridge/sessionTransport.js";
 import type { Execution, ExecutionAction } from "../../contracts/execution.js";
 import { checkApkPresence, checkVersionCompatibility, runHandshake } from "../../domain/doctor/checks/readinessChecks.js";
-import { parseInstrumentOutput } from "../../domain/session/lifecycle.js";
+import { openFailure, parseInstrumentOutput } from "../../domain/session/lifecycle.js";
 import { buildRunnerManifest, getRunnerPackage } from "../../domain/session/runnerApk.js";
 import { findUnsupportedSessionAction } from "../../domain/session/sessionSupport.js";
 
@@ -149,6 +149,34 @@ describe("doctor during a session", () => {
   });
 });
 
+describe("DroidSim without a session", () => {
+  const check = (hardware: { code: number; stdout: string }) => {
+    const config = getDefaultRuntimeConfig({ deviceId });
+    config.runner = {
+      ...config.runner,
+      run: async (_command, args) => args.includes("ro.hardware") ? { ...hardware, stderr: "" } : { code: 0, stdout: "", stderr: "" },
+    };
+    return checkApkPresence(config);
+  };
+
+  it("asks for a session instead of an Operator install", async () => {
+    const result = await check({ code: 0, stdout: "droidsim\n" });
+    assert.equal(result.status, "fail");
+    assert.equal(result.code, "SESSION_REQUIRED");
+    assert.match(result.detail ?? "", /androperator session open <package> --device 127\.0\.0\.1:5570/);
+    assert.doesNotMatch(JSON.stringify(result), /operator setup/);
+  });
+
+  for (const [label, hardware] of [
+    ["another target", { code: 0, stdout: "ranchu\n" }],
+    ["a target whose hardware cannot be read", { code: 1, stdout: "" }],
+  ] as const) {
+    it(`still asks to install the Operator on ${label}`, async () => {
+      assert.equal((await check(hardware)).code, "OPERATOR_NOT_INSTALLED");
+    });
+  }
+});
+
 describe("session support", () => {
   for (const [label, action] of [
     ["toast", { type: "show_toast" }],
@@ -190,6 +218,13 @@ describe("session runner", () => {
     assert.deepEqual(parseInstrumentOutput("INSTRUMENTATION_CODE: 0\n"), { error: "The instrumentation finished before it was ready" });
   });
 
+  it("explains an Operator APK that predates sessions", () => {
+    const failure = openFailure("java.lang.ClassNotFoundException: androperator.session.SessionRuntime", "com.example.app");
+    assert.equal(failure.code, "SESSION_OPEN_FAILED");
+    assert.match(failure.message, /operator download.*--operator-apk/);
+    assert.match(openFailure("java.lang.ClassNotFoundException: com.example.Main", "com.example.app").message, /com\.example\.Main/);
+  });
+
   it("ships a bootstrap that matches its maintained source", () => {
     const root = new URL("../../../../../", import.meta.url);
     const digest = (path: string) => createHash("sha256").update(readFileSync(new URL(path, root))).digest("hex");
@@ -210,6 +245,10 @@ describe("session CLI", () => {
     ["a missing app value", ["session", "open", "--app"]],
     ["a blank app", ["session", "open", "--app", ""]],
     ["an invalid package name", ["session", "open", "--app", "not a package"]],
+    ["an invalid positional package", ["session", "open", "not a package"]],
+    ["two different packages", ["session", "open", "com.example.app", "--app", "com.example.other"]],
+    ["an extra argument on close", ["session", "close", "com.example.app"]],
+    ["a missing subcommand", ["session"]],
     ["an unknown subcommand", ["session", "restart"]],
     ["open flags on close", ["session", "close", "--keystore", "x"]],
   ] as const) {
@@ -220,6 +259,26 @@ describe("session CLI", () => {
       assert.match(output.message, /--app|session|--keystore/);
     });
   }
+  it("teaches the open command when the package is missing", () => {
+    assert.match(invoke("session", "open").output.message, /androperator session open com\.example\.app --device <id>/);
+  });
+  for (const [label, args] of [
+    ["positional", ["session", "open", "com.example.app"]],
+    ["positional after a flag", ["session", "open", "--activity", "com.example.Main", "com.example.app"]],
+    ["--app", ["session", "open", "--app", "com.example.app"]],
+    ["--package", ["session", "open", "--package", "com.example.app"]],
+    ["positional and matching --app", ["session", "open", "com.example.app", "--app", "com.example.app"]],
+    ["start", ["session", "start", "com.example.app"]],
+  ] as const) {
+    it(`accepts the package as ${label}`, () => {
+      const { status, output } = invoke(...args, "--device", deviceId);
+      assert.equal(status, 1);
+      assert.notEqual(output.code, "USAGE", JSON.stringify(output));
+    });
+  }
+  it("accepts stop for close", () => {
+    assert.equal(invoke("session", "stop", "--device", deviceId).output.code, "SESSION_NOT_FOUND");
+  });
   it("reports no session as structured JSON in both device flag positions", () => {
     for (const args of [["session", "status", "--device", deviceId], ["--device", deviceId, "session", "status"]]) {
       const { status, output } = invoke(...args);
@@ -234,6 +293,6 @@ describe("session CLI", () => {
   });
   it("documents every subcommand", () => {
     const help = execFileSync(process.execPath, [cli, "session", "--help"], { encoding: "utf8" });
-    for (const text of ["session open --app", "session status", "session close", "--keystore"]) assert.ok(help.includes(text), text);
+    for (const text of ["session open <package>", "session status", "session close", "--keystore"]) assert.ok(help.includes(text), text);
   });
 });

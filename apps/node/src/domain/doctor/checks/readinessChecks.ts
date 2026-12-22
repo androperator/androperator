@@ -5,7 +5,7 @@ import { ERROR_CODES } from "../../../contracts/errors.js";
 import type { StepResult } from "../../../contracts/result.js";
 import { runExecution } from "../../executions/runExecution.js";
 import { waitForResultEnvelope } from "../../../adapters/android-bridge/logcatResultReader.js";
-import { getActiveSession } from "../../../adapters/android-bridge/activeSession.js";
+import { getActiveSession, isDroidSimHardware, READ_HARDWARE } from "../../../adapters/android-bridge/activeSession.js";
 import {
   buildDeviceNotInteractiveError,
   isInteractiveAutomationReady,
@@ -117,6 +117,24 @@ export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorChe
             { kind: "manual", value: `Public installs typically use com.androperator.operator; local debug builds use com.androperator.operator.dev` },
           ],
           docsUrl: DOCTOR_DOCS_URLS.operator,
+        },
+      };
+    }
+
+    const hardware = await runAdb(config, READ_HARDWARE);
+    if (hardware.code === 0 && isDroidSimHardware(hardware.stdout)) {
+      const openCommand = `androperator session open <package> --device ${config.deviceId}`;
+      return {
+        id: "readiness.apk.presence",
+        status: "fail",
+        code: ERROR_CODES.SESSION_REQUIRED,
+        summary: "DroidSim cannot run the installed Operator and no session is open.",
+        detail: `Open one for the installed app you want to control: ${openCommand}. Then repeat this command.`,
+        fix: {
+          title: "Open a session",
+          platform: "any",
+          steps: [{ kind: "manual", value: `Run '${openCommand}' with the package of an installed app you can sign.` }],
+          docsUrl: DOCTOR_DOCS_URLS.sessions,
         },
       };
     }

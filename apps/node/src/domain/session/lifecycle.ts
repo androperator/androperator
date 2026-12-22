@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { runAdb } from "../../adapters/android-bridge/adbClient.js";
 import {
-  getSessionDir, getSessionPath, readActiveSession, removeActiveSession, writeActiveSession, type ActiveSession,
+  getSessionDir, getSessionPath, isDroidSimHardware, READ_HARDWARE, readActiveSession, removeActiveSession, writeActiveSession, type ActiveSession,
 } from "../../adapters/android-bridge/activeSession.js";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { requestSession } from "../../adapters/android-bridge/sessionTransport.js";
@@ -84,11 +84,17 @@ export function parseInstrumentOutput(output: string): { address: string } | { e
   return /^INSTRUMENTATION_CODE:/m.test(output) ? { error: "The instrumentation finished before it was ready" } : undefined;
 }
 
-function openFailure(detail: string, app: string) {
+export function openFailure(detail: string, app: string) {
   if (/signature/i.test(detail)) {
     return {
       code: ERROR_CODES.SESSION_SIGNATURE_MISMATCH,
       message: `The session runner is not signed with the same key as ${app}. Pass --keystore with the keystore that signed the installed build. ${detail}`,
+    };
+  }
+  if (/ClassNotFoundException: androperator\.session\./.test(detail)) {
+    return {
+      code: ERROR_CODES.SESSION_OPEN_FAILED,
+      message: "The Operator APK is too old for app sessions. Run 'androperator operator download' to update it, or pass --operator-apk with a newer one.",
     };
   }
   return { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `The session for ${app} did not start: ${detail}` };
@@ -146,7 +152,7 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
   );
   const [packages, hardware] = await Promise.all([
     runAdb(device, ["shell", "pm", "list", "packages", app]),
-    runAdb(device, ["shell", "getprop", "ro.hardware"]),
+    runAdb(device, READ_HARDWARE),
   ]);
   if (packages.code !== 0) {
     throw { code: ERROR_CODES.DEVICE_SHELL_UNAVAILABLE, message: `Could not list packages on ${deviceId}: ${packages.stderr.trim()}` };
@@ -155,7 +161,7 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
     throw { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `${app} is not installed on ${deviceId}. Install the build you want to test, then retry.` };
   }
 
-  const droidSim = hardware.stdout.trim() === "droidsim";
+  const droidSim = isDroidSimHardware(hardware.stdout);
   const runnerPackage = getRunnerPackage(app);
   const workDir = await mkdtemp(join(tmpdir(), "androperator-session-"));
   try {
@@ -243,7 +249,7 @@ async function requireSession(config: RuntimeConfig): Promise<ActiveSession> {
   const deviceId = config.deviceId ?? (await resolveDevice(config)).deviceId;
   const session = readActiveSession(deviceId);
   if (session === undefined) {
-    throw { code: ERROR_CODES.SESSION_NOT_FOUND, message: `No session is open on ${deviceId}. Start one with 'androperator session open --app <package> --device ${deviceId}'.` };
+    throw { code: ERROR_CODES.SESSION_NOT_FOUND, message: `No session is open on ${deviceId}. Start one with 'androperator session open <package> --device ${deviceId}'.` };
   }
   return session;
 }

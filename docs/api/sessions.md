@@ -6,6 +6,17 @@ Run Androperator inside an app you build, instead of through the installed
 Operator. This is the only way to use Androperator on DroidSim, which runs one
 app and cannot host the Operator. It also works on emulators and physical devices.
 
+## When you need one
+
+| Target | Before the first command | Commands and results |
+| --- | --- | --- |
+| Physical device or emulator | [Install the Operator](../setup.md) once | The same |
+| DroidSim | `androperator session open <package>` | The same, except [these actions](#what-does-not-work) |
+
+On DroidSim without a session, commands and `doctor` return `SESSION_REQUIRED`
+with the command to run. Scripts can therefore share every step after setup and
+change only `--device`.
+
 ## Sources
 
 - Commands: `apps/node/src/cli/registry.ts`, `apps/node/src/cli/commands/session.ts`
@@ -18,7 +29,7 @@ app and cannot host the Operator. It also works on emulators and physical device
 Install your app first, then:
 
 ```bash
-androperator session open --app com.example.app --device <device_serial>
+androperator session open com.example.app --device <device_serial>
 androperator snapshot --device <device_serial>
 androperator click --text "Increment" --device <device_serial>
 androperator session close --device <device_serial>
@@ -26,6 +37,8 @@ androperator session close --device <device_serial>
 
 While a session is open, ordinary commands for that device use it. Their flags,
 selectors and [result envelopes](overview.md#result-envelope) do not change.
+The daemon, [HTTP server](serve.md) and [MCP server](mcp.md) use the open session too,
+but only the CLI can open or close one.
 There is no fallback to the installed Operator if the session stops responding.
 
 `session open` builds and signs a small runner APK, installs it beside your app
@@ -43,9 +56,9 @@ Your app needs no Gradle changes or Androperator dependency.
 
 ## Options for `session open`
 
-| Flag | Meaning |
+| Argument | Meaning |
 | --- | --- |
-| `--app <package>` | Required. Installed app to control. |
+| `<package>` | Required. Installed app to control. `--app <package>` also works. |
 | `--activity <class>` | Activity to launch. Default: the app's launcher activity. |
 | `--keystore <path>` | Keystore that signed the app. Default: `~/.android/debug.keystore`. |
 | `--key-alias <alias>` | Needed when the keystore holds several keys. |

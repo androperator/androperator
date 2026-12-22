@@ -67,4 +67,7 @@ export const packageEmulatorBackend: EmulatorBackend = {
   writeDeviceSetting: namingEndpoint((config, target, setting) => emulator.writeDeviceSetting(sharedRuntime(config), target, setting)),
   deleteAvd: namingEndpoint((config, name) => emulator.deleteAvd(sharedRuntime(config), name)),
   errorHint: (error) => emulator.errorHint(error, packageCli),
+  alreadyRunningHint: (name) => emulator.leaseSupport().supported
+    ? `If you hold its lease, run \`androperator emulator start ${name} --lease ID\`; it stays running. Otherwise someone may be using it, so leave it alone: \`${packageCli} lease status\` shows who holds it, and \`${packageCli} lease acquire --purpose P\` gets you a free one.`
+    : undefined,
 };

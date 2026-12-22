@@ -83,4 +83,6 @@ export interface EmulatorBackend {
   deleteAvd(config: RuntimeConfig, name: string): Promise<void>;
   /** What an agent should do next about this error, when the package knows. */
   errorHint(error: { code?: string; details?: unknown }): string | undefined;
+  /** What to do when `name` was not started because it runs; undefined where leases do not exist. */
+  alreadyRunningHint(name: string): string | undefined;
 }

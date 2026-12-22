@@ -313,8 +313,10 @@ share one. The standalone `androperator-emulator lease` command, from the
 `@androperator/emulator` npm package, creates and lists leases.
 
 - `emulator create`, `start`, `stop`, `delete` and `provision` refuse or skip an
-  emulator that another task has leased. The error names the holder in `details` and
-  the next safe step in `hint`.
+  emulator that another task has leased. The error gives the next safe step
+  in `hint`, and `LEASE_HELD` names the holder in `details`.
+- `emulator start` without `--lease` refuses any running emulator, leased or not, with
+  `EMULATOR_ALREADY_RUNNING`.
 - Pass `--lease <id>` to `emulator start` or `emulator stop` for the emulator you hold.
   Stopping it with your lease also ends the lease.
 - Leases do not guard `snapshot`, `click`, `type`, other device commands or raw `adb`.

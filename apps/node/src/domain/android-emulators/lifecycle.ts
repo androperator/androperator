@@ -77,6 +77,9 @@ export async function startAndPrepareEmulator(
 
 /** `emulator start`: the AVD must not be running yet, unless the caller holds its lease. */
 export async function startEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<StartedEmulator> {
+  // Checked first: the package would wait for someone else's emulator to boot, and would take an
+  // emulator that its last holder left running for the next task.
+  if (lease === undefined && await resolveRunningEmulatorByName(config, name)) throw alreadyRunning(name);
   return startAndPrepareEmulator(config, name, { lease });
 }
 
@@ -89,7 +92,9 @@ export async function stopEmulatorByName(config: RuntimeConfig, name: string, le
 }
 
 function alreadyRunning(name: string) {
-  return { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running`, details: { name } };
+  const hint = emulatorBackend.alreadyRunningHint(name);
+  return { code: ERROR_CODES.EMULATOR_ALREADY_RUNNING, message: `Emulator ${name} is already running`, details: { name },
+    ...(hint === undefined ? {} : { hint }) };
 }
 
 /** The error as callers see it: unchanged, plus the package's advice on what to do next. */

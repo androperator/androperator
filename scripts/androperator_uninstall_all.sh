@@ -9,14 +9,17 @@
 #   - Operator APK from all connected devices (release and debug variants)
 #   - Any running Android emulators named `androperator-*` (stopped via adb)
 #   - Any configured Android AVDs named `androperator-*` (deleted via avdmanager)
-#   - ~/.androperator/ (downloads, skills repo, all local state)
+#   - ~/.androperator/ (downloads, skills repo, all local state), except devices/
 #   - ANDROPERATOR_SKILLS_REGISTRY export from shell RC files
 #   - Any running `androperator serve` processes
 #
 # What this does NOT remove (not owned by Androperator):
 #   - Node.js / nvm
 #   - adb / git
-#   - ~/.androperator/ (user-managed config)
+#   - ~/.androperator/devices/ (emulator and phone leases, shared with other tools)
+#
+# It refuses, before changing anything, while that folder has a lease or hold: the
+# steps below would stop, delete or change a device that another task is using.
 
 set -uo pipefail
 
@@ -29,6 +32,7 @@ NC='\033[0m'
 RELEASE_PKG="com.androperator.operator"
 DEBUG_PKG="com.androperator.operator.dev"
 ANDROPERATOR_DIR="$HOME/.androperator"
+DEVICES_DIR="$ANDROPERATOR_DIR/devices"
 SHELL_RCS=("$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.bash_profile")
 DEFAULT_AVDMANAGER_PATH="$HOME/Library/Android/sdk/cmdline-tools/latest/bin/avdmanager"
 DEFAULT_EMULATOR_PATH="$HOME/Library/Android/sdk/emulator/emulator"
@@ -95,6 +99,38 @@ find_sdk_tool() {
         return 0
     fi
     return 1
+}
+
+# ---------------------------------------------------------------------------
+# 0. Refuse while a device is leased or held
+
+cannot_tell() {
+    echo -e "${RED}❌ Cannot read $1, so devices may be in use. Nothing was changed.${NC}"
+    exit 1
+}
+
+require_no_device_leases() {
+    # Leases live under the account's home, whatever HOME says.
+    local account_home base folder found records=""
+    account_home="$(perl -e 'print((getpwuid($>))[7])' 2>/dev/null)"
+    for base in "$HOME" "${account_home:-$HOME}"; do
+        base="$base/.androperator"
+        for folder in "$base" "$base/devices" "$base/devices/leases" "$base/devices/phones"; do
+            [ -e "$folder" ] || [ -L "$folder" ] || continue
+            [ -d "$folder" ] && [ -r "$folder" ] && [ -x "$folder" ] || cannot_tell "$folder"
+            case "$folder" in */leases | */phones) ;; *) continue ;; esac
+            found="$(find -L "$folder" -name '*.json')" || cannot_tell "$folder"
+            [ -z "$found" ] || records="${records}${found}"$'\n'
+        done
+        [ "$HOME" != "${account_home:-$HOME}" ] || break
+    done
+    [ -n "$records" ] || return 0
+
+    echo -e "${RED}❌ Emulators or phones are leased, held or kept running on this Mac. Nothing was changed.${NC}"
+    printf '%s' "$records" | sed 's/^/   /'
+    echo "   See who uses them with \`androperator-devices lease status\`. Once their holders have"
+    echo "   released them, clear what an emulator left with \`androperator-devices lease recover --avd NAME\`."
+    exit 1
 }
 
 # ---------------------------------------------------------------------------
@@ -281,11 +317,14 @@ remove_androperator_emulators() {
 }
 
 # ---------------------------------------------------------------------------
-# 6. Remove ~/.androperator/
+# 6. Remove ~/.androperator/, except the device leases shared with other tools
 
 remove_data_dir() {
     echo -e "${BLUE}Removing ${ANDROPERATOR_DIR}...${NC}"
-    if [ -d "$ANDROPERATOR_DIR" ]; then
+    if [ -d "$DEVICES_DIR" ]; then
+        run_cmd find "$ANDROPERATOR_DIR/" -mindepth 1 -maxdepth 1 ! -name devices -exec rm -rf {} +
+        echo -e "${GREEN}✅ Removed ${ANDROPERATOR_DIR}, except ${DEVICES_DIR}.${NC}"
+    elif [ -d "$ANDROPERATOR_DIR" ]; then
         run_cmd rm -rf "$ANDROPERATOR_DIR"
         echo -e "${GREEN}✅ Removed ${ANDROPERATOR_DIR}.${NC}"
     else
@@ -355,4 +394,5 @@ main() {
 }
 
 parse_args "$@"
+require_no_device_leases
 main

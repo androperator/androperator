@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Each file must be safe on its own (`node --test <file>`), not only under `npm test`.
-for (const file of ["mcp.test.js", "serve.test.js"]) {
+for (const file of ["mcp.test.js", "serve.test.js", "../unit/cliRegistry.test.js"]) {
   test(`${file} never reaches a connected device or the SDK tools`, (t) => {
     const root = mkdtempSync(join(tmpdir(), "androperator-real-tools-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -23,3 +23,5 @@ process.env.PATH = `${tools}${delimiter}${process.env.PATH ?? ""}`;
 for (const name of ["ADB_PATH", "EMULATOR_PATH", "SDKMANAGER_PATH", "AVDMANAGER_PATH", "ANDROID_HOME", "ANDROID_SDK_ROOT"]) {
   delete process.env[name];
 }
+// A daemon would outlive these stand-ins and then find the real tools, also for later runs.
+process.env.ANDROPERATOR_NO_DAEMON = "1";

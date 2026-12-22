@@ -64,7 +64,11 @@ export async function startAndPrepareEmulator(
       await emulatorBackend.writeDeviceSetting(config, target, { namespace: "global", key, value: "1" });
     }
   } catch (cause) {
-    const hint = emulatorBackend.errorHint(cause as { code?: string; details?: unknown });
+    const { code } = cause as { code?: string };
+    // The package's advice is often to try again, which is refused here because the emulator now runs.
+    const hint = lease === undefined && !options.reuseRunning && code !== "LEASE_TARGET_CHANGED"
+      ? `This command started it, so you can stop it with \`androperator emulator stop ${name}\` and start it again.`
+      : emulatorBackend.errorHint(cause as { code?: string; details?: unknown });
     throw {
       code: ERROR_CODES.EMULATOR_START_FAILED,
       message: `Emulator ${serial} is running, but Developer Options and adb could not be enabled on it: ${(cause as Error).message}`,
@@ -88,7 +92,7 @@ export async function stopEmulatorByName(config: RuntimeConfig, name: string, le
   const running = await resolveRunningEmulatorByName(config, name);
   if (!running) throw { code: ERROR_CODES.EMULATOR_NOT_RUNNING, message: `Emulator ${name} is not running`, details: { name } };
   const { stopped } = await emulatorBackend.stopEmulator(config, { serial: running.serial, lease });
-  return { avdName: name, stopped };
+  return { avdName: running.avdName, stopped };
 }
 
 function alreadyRunning(name: string) {

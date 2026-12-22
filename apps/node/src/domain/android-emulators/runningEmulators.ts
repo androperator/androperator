@@ -21,5 +21,7 @@ export async function listRunningEmulators(config: RuntimeConfig): Promise<Runni
 }
 
 export async function resolveRunningEmulatorByName(config: RuntimeConfig, name: string): Promise<RunningEmulator | undefined> {
-  return (await listRunningEmulators(config)).find((emulator) => emulator.avdName === name);
+  // On a Mac, names that differ only in letter case are one AVD, to the emulator and to its leases.
+  const key = (avdName: string) => process.platform === "darwin" ? avdName.toLowerCase() : avdName;
+  return (await listRunningEmulators(config)).find((emulator) => key(emulator.avdName) === key(name));
 }

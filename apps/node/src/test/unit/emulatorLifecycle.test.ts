@@ -59,6 +59,35 @@ describe("emulator lifecycle", () => {
     }
   });
 
+  it("matches a running AVD's name the way the host does", async (t) => {
+    // A Mac finds `Pixel.ini` for `pixel`; Linux has two AVDs.
+    const { calls, emulators } = fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
+    if (process.platform !== "darwin") {
+      await assert.rejects(stopEmulatorByName(config, "pixel"), code(ERROR_CODES.EMULATOR_NOT_RUNNING));
+      return assert.deepEqual(calls, []);
+    }
+    await assert.rejects(startEmulatorByName(config, "pixel"), code(ERROR_CODES.EMULATOR_ALREADY_RUNNING));
+    assert.deepEqual(calls, []);
+    assert.deepEqual(await stopEmulatorByName(config, "pixel"), { avdName: "Pixel", stopped: true });
+    assert.equal(emulators.Pixel.serial, undefined);
+  });
+
+  it("does not advise repeating a start that left the emulator running", async (t) => {
+    const settingError = { code: "ADB_QUERY_FAILED", message: "adb timed out" };
+    const failure = async (lease?: string, error: object = settingError) => {
+      fakeEmulators(t, { Pixel: { lease, settingError: error } });
+      try { await startEmulatorByName(config, "Pixel", lease); } catch (thrown) { return thrown as { code: string; hint: string }; } finally { t.mock.restoreAll(); }
+      assert.fail("it started");
+    };
+    const unleased = await failure();
+    assert.equal(unleased.code, ERROR_CODES.EMULATOR_START_FAILED);
+    assert.match(unleased.hint, /This command started it.*`androperator emulator stop Pixel`.*start it again/);
+    // A holder can repeat the start, and an emulator that is no longer this launch must not be stopped.
+    assert.equal((await failure("0123abcd")).hint, emulatorBackend.errorHint(settingError));
+    const changed = { code: "LEASE_TARGET_CHANGED", message: "superseded" };
+    assert.equal((await failure(undefined, changed)).hint, emulatorBackend.errorHint(changed));
+  });
+
   it("tells a lease's holder how to use the running AVD, and anyone else who has it", async (t) => {
     fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
     t.mock.method(emulatorBackend, "alreadyRunningHint", () => "the hint");

@@ -12,12 +12,13 @@ function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "emulator-source-")));
   const consumer = join(root, "consumer/apps/node");
   const published = join(consumer, "node_modules/@androperator/emulator");
-  const makePackage = (path: string, built = true) => {
+  const makePackage = (path: string, built = true, version = "0.10.0") => {
     mkdirSync(join(path, "dist"), { recursive: true });
-    writeFileSync(join(path, "package.json"), JSON.stringify({ name: "@androperator/emulator", version: "0.1.1" }));
+    writeFileSync(join(path, "package.json"), JSON.stringify({ name: "@androperator/emulator", version }));
     if (built) writeFileSync(join(path, "dist/index.js"), "export const fixture = true;");
   };
   makePackage(published);
+  writeFileSync(join(consumer, "package.json"), JSON.stringify({ dependencies: { "@androperator/emulator": "0.10.0" } }));
   const entry = pathToFileURL(join(published, "dist/index.js")).href;
   const select = (source: string, path = consumer) => resolveEmulatorPackage(source, path, entry);
   const development = () => {
@@ -61,6 +62,21 @@ test("absent sibling falls back to published, while explicit local and unbuilt s
   } finally { f.cleanup(); }
 });
 
+test("a local package older than the pinned one is refused, since it would skip lease checks", () => {
+  const f = fixture();
+  try {
+    f.development();
+    const sibling = join(f.root, "emulator");
+    f.makePackage(sibling, true, "0.9.1");
+    for (const source of ["auto", "local", sibling]) {
+      assert.throws(() => f.select(source), /0\.9\.1.*needs 0\.10\.0 or later.*ANDROPERATOR_EMULATOR_SOURCE=published/s);
+    }
+    assert.equal(f.select("published").source, "published");
+    f.makePackage(sibling, true, "0.11.0");
+    assert.equal(f.select("auto").version, "0.11.0");
+  } finally { f.cleanup(); }
+});
+
 test("worktree discovery follows the primary checkout's sibling without git on PATH", () => {
   const f = fixture();
   try {
@@ -69,7 +85,7 @@ test("worktree discovery follows the primary checkout's sibling without git on P
     git("init", "--quiet");
     mkdirSync(join(f.consumer, "src/cli"), { recursive: true });
     writeFileSync(join(f.consumer, "src/cli/index.ts"), "// source marker\n");
-    git("add", "apps/node/src");
+    git("add", "apps/node/src", "apps/node/package.json");
     git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "fixture");
     const worktree = join(f.root, "worktree");
     git("worktree", "add", "--quiet", "--detach", worktree);

@@ -77,8 +77,6 @@ export async function startAndPrepareEmulator(
 
 /** `emulator start`: the AVD must not be running yet, unless the caller holds its lease. */
 export async function startEmulatorByName(config: RuntimeConfig, name: string, lease?: string): Promise<StartedEmulator> {
-  // Checked first so that a caller never waits for someone else's emulator to boot.
-  if (lease === undefined && await resolveRunningEmulatorByName(config, name)) throw alreadyRunning(name);
   return startAndPrepareEmulator(config, name, { lease });
 }
 

@@ -16,6 +16,20 @@ export function adbEndpoint(env: NodeJS.ProcessEnv = process.env): string {
   return `tcp:${host.includes(":") && !host.startsWith("[") ? `[${host}]` : host}:${env.ANDROID_ADB_SERVER_PORT || "5037"}`;
 }
 
+/** The package calls the address it was given ADB_SERVER_SOCKET. Name the variable that really set it. */
+function namingEndpoint<A extends unknown[], R>(run: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  return async (...args) => {
+    try {
+      return await run(...args);
+    } catch (error) {
+      const { message, details } = error as { message?: string; details?: { source?: string } };
+      const source = ["ANDROID_ADB_SERVER_ADDRESS", "ANDROID_ADB_SERVER_PORT"].filter((name) => process.env[name]).join(" or ");
+      if (details?.source !== "ADB_SERVER_SOCKET" || process.env.ADB_SERVER_SOCKET || !source) throw error;
+      throw { ...(error as object), message: message?.replaceAll("ADB_SERVER_SOCKET", source), details: { ...details, source } };
+    }
+  };
+}
+
 /** Retain consumer SDK paths, injected runner, serial routing and structured ADB diagnostics. */
 function sharedRuntime(config: RuntimeConfig): import("@androperator/emulator").RuntimeConfig {
   return {
@@ -46,11 +60,11 @@ export const packageEmulatorBackend: EmulatorBackend = {
   isSystemImageInstalled: (config, image) => emulator.isSystemImageInstalled(sharedRuntime(config), image),
   acceptAndroidSdkLicenses: (config) => emulator.acceptAndroidSdkLicenses(sharedRuntime(config)),
   ensureSystemImageInstalled: (config, image, options) => emulator.ensureSystemImageInstalled(sharedRuntime(config), image, options),
-  createAvd: (config, options) => emulator.createAvd(sharedRuntime(config), options),
-  startEmulator: (config, options) => emulator.startEmulator(sharedRuntime(config), options),
-  stopEmulator: (config, options) => emulator.stopEmulator(sharedRuntime(config), options),
-  pinTarget: (config, from) => emulator.pinTarget(sharedRuntime(config), from),
-  writeDeviceSetting: (config, target, setting) => emulator.writeDeviceSetting(sharedRuntime(config), target, setting),
-  deleteAvd: (config, name) => emulator.deleteAvd(sharedRuntime(config), name),
+  createAvd: namingEndpoint((config, options) => emulator.createAvd(sharedRuntime(config), options)),
+  startEmulator: namingEndpoint((config, options) => emulator.startEmulator(sharedRuntime(config), options)),
+  stopEmulator: namingEndpoint((config, options) => emulator.stopEmulator(sharedRuntime(config), options)),
+  pinTarget: namingEndpoint((config, from) => emulator.pinTarget(sharedRuntime(config), from)),
+  writeDeviceSetting: namingEndpoint((config, target, setting) => emulator.writeDeviceSetting(sharedRuntime(config), target, setting)),
+  deleteAvd: namingEndpoint((config, name) => emulator.deleteAvd(sharedRuntime(config), name)),
   errorHint: (error) => emulator.errorHint(error, packageCli),
 };

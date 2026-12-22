@@ -54,6 +54,30 @@ test("guarded operations refuse an ADB server that leases cannot cover, before a
   assert.equal(runner.calls.length, 0);
 });
 
+test("an ADB server that leases cannot cover is blamed on the variable that named it", { skip: !leasesSupported && "no leases here" }, async (t) => {
+  const names = ["ADB_SERVER_SOCKET", "ANDROID_ADB_SERVER_ADDRESS", "ANDROID_ADB_SERVER_PORT"];
+  const before = names.map((name) => process.env[name]);
+  const set = (values: Array<string | undefined>) => names.forEach((name, i) => {
+    if (values[i] === undefined) delete process.env[name]; else process.env[name] = values[i];
+  });
+  t.after(() => set(before));
+  for (const [values, source] of [
+    [["tcp:10.0.0.5:5037", undefined, undefined], "ADB_SERVER_SOCKET"],
+    [[undefined, "10.0.0.5", undefined], "ANDROID_ADB_SERVER_ADDRESS"],
+    [[undefined, undefined, "abc"], "ANDROID_ADB_SERVER_PORT"],
+  ] as const) {
+    set([...values]);
+    const runner = new FakeProcessRunner();
+    await assert.rejects(backend.startEmulator(getDefaultRuntimeConfig({ runner }), { name: "test-avd" }),
+      (error: { message: string; details: { source: string } }) => {
+        assert.equal(error.details.source, source);
+        assert.ok(error.message.includes(source) && (source === names[0] || !error.message.includes(names[0])), error.message);
+        return true;
+      });
+    assert.equal(runner.calls.length, 0);
+  }
+});
+
 // Where leases work, the package's lease engine does this discovery and its own tests cover it.
 test("package refuses inconclusive discovery and preserves error codes", { skip: leasesSupported && "covered by leases here" }, async () => {
   const runner = new FakeProcessRunner();

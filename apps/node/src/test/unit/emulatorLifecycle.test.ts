@@ -1,6 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { emulatorBackend } from "../../adapters/android-emulator/index.js";
 import { getDefaultRuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { ERROR_CODES } from "../../contracts/errors.js";
 import {
@@ -49,16 +48,16 @@ describe("emulator lifecycle", () => {
     assert.deepEqual(calls, ["start Pixel", 'pin {"handle":{"launched":"Pixel"}}', ...SETTINGS]);
   });
 
-  it("refuses a running AVD without touching it", async (t) => {
+  it("refuses an AVD that was already running and changes no settings on it", async (t) => {
     const { calls } = fakeEmulators(t, { Pixel: { serial: "emulator-5554" } });
     await assert.rejects(startEmulatorByName(config, "Pixel"), code(ERROR_CODES.EMULATOR_ALREADY_RUNNING));
-    assert.deepEqual(calls, []);
+    assert.deepEqual(calls, ["start Pixel"]);
   });
 
-  it("changes no settings when another process starts the AVD first", async (t) => {
-    const { calls, emulators } = fakeEmulators(t, { Pixel: {} });
-    t.mock.method(emulatorBackend, "listRunningEmulators", async () => { emulators.Pixel.serial = "emulator-5554"; return []; });
-    await assert.rejects(startEmulatorByName(config, "Pixel"), code(ERROR_CODES.EMULATOR_ALREADY_RUNNING));
+  it("says that a running AVD is leased, rather than only that it is running", async (t) => {
+    const { calls } = fakeEmulators(t, { Pixel: { serial: "emulator-5554", lease: "0123abcd" } });
+    await assert.rejects(startEmulatorByName(config, "Pixel"),
+      { code: "LEASE_HELD", message: "Pixel is leased", details: { avd: "Pixel", holder: { purpose: "tests" } } });
     assert.deepEqual(calls, ["start Pixel"]);
   });
 

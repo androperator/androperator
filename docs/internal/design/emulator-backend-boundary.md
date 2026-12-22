@@ -72,6 +72,9 @@ It is an internal npm script, not an added public Androperator CLI command.
 - `local`: require sibling discovery and a built local package.
 - An absolute directory: use that built `@androperator/emulator` project.
 
+A local package older than the version pinned in `apps/node/package.json` is refused:
+it would change emulators without checking their leases.
+
 Blank values, relative directories and unknown choices are rejected. Rebuild the
 library after source edits; new Androperator processes immediately load the new
 JavaScript without reinstalling or changing the lockfile. Restart a long-running
@@ -97,11 +100,12 @@ ANDROPERATOR_EMULATOR_SOURCE=/absolute/path/to/emulator node apps/node/dist/cli/
 - Consumer replacement and automatic SDK license acceptance policy is unchanged;
   the package enforces the checks above before replacement.
 
-The package uses `sys.boot_completed` and `dev.bootcomplete`, acknowledges stop
-without awaiting shutdown, and configures capacity without resizing existing
-userdata or limiting host disk usage. Snapshot loading is disabled; saving is
-not disabled. Catalogs, progress/cancellation, cross-process operation locking,
-shutdown waiting and disk resizing remain separate follow-up capabilities.
+The package uses `sys.boot_completed` and `dev.bootcomplete`, and configures capacity
+without resizing existing userdata or limiting host disk usage. Snapshot loading is
+disabled; saving is not disabled. On Apple silicon Macs, one lock shared by all processes
+covers every change, and stop returns once the emulator is gone. On Linux and Intel Macs
+there is no such lock, and stop returns once the emulator accepts it. Progress,
+cancellation and disk resizing remain separate follow-up capabilities.
 
 ## Validation and packaging
 

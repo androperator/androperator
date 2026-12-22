@@ -41,17 +41,18 @@ function fails(code, ...args) {
 }
 const read = text => ok('read', '--text-contains', text)[0].data.text;
 const hierarchy = () => ok('snapshot')[0].data.text;
-const open = (...extra) => cli('session', 'open', '--app', app, '--operator-apk', operatorApk, '--keystore', keystore, ...extra);
+const open = (...extra) => cli('session', 'open', app, '--operator-apk', operatorApk, '--keystore', keystore, ...extra);
 const bounds = text => hierarchy().match(new RegExp(`text="${text}[^"]*"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)).slice(1).map(Number);
 const firstRow = () => Number(hierarchy().match(/text="row_(\d+)"/)[1]);
 
 try {
   adb('install', '-r', '-t', conformanceApk);
   fails('SESSION_NOT_FOUND', 'session', 'status');
+  if (adb('shell', 'getprop', 'ro.hardware').trim() === 'droidsim') fails('SESSION_REQUIRED', 'snapshot');
   const opened = open();
   assert.equal(opened.ok, true, JSON.stringify(opened));
   assert.equal(opened.session.token, undefined, 'token must stay private');
-  fails('SESSION_ALREADY_OPEN', 'session', 'open', '--app', app, '--operator-apk', operatorApk, '--keystore', keystore);
+  fails('SESSION_ALREADY_OPEN', 'session', 'open', app, '--operator-apk', operatorApk, '--keystore', keystore);
 
   ok('wait', '--text', 'Increment');
   assert.equal(read('Counter'), 'Counter: 0');

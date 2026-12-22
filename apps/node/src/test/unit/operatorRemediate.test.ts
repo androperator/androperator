@@ -489,7 +489,7 @@ describe("operator remediate", () => {
     const report = buildReport({
       ok: false,
       criticalOk: false,
-      checks: [{ id: "readiness.apk.presence", status: "fail", code: ERROR_CODES.SESSION_REQUIRED, summary: "No session is open." }],
+      checks: [{ id: "readiness.apk.presence", status: "fail", code: ERROR_CODES.CONTROLLER_REQUIRED, summary: "DroidSim needs the uiautomator controller." }],
     });
     const output = await cmdOperatorRemediate(
       { format: "json" },

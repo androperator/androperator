@@ -248,6 +248,7 @@ Success payload includes:
 - `snapshot`: XML string from `snapshot`
 - `truncated`: present as `true` only when `maxChars` shortened the XML
 - `deviceId`
+- `controller`: [`operator` or `uiautomator`](controllers.md)
 - `terminalSource`
 - `envelope`
 

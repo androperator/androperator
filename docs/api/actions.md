@@ -1667,7 +1667,7 @@ invalid. A screenshot must be the only screenshot and the final action
 in its execution; use separate executions for intermediate observations.
 
 Successful `take_screenshot` captures report `data.captureMethod`
-(`shell_hardware_buffer` or `adb_screencap_resize`), `data.requestedScale`, and `data.appliedScale` as strings.
+(`shell_hardware_buffer`, `adb_screencap_resize` or, with that controller, `uiautomator`), `data.requestedScale`, and `data.appliedScale` as strings.
 
 The Node API, screenshot CLI and HTTP `POST /screenshot` return a JSON result
 containing the saved PNG's `data.path`, not embedded image bytes or base64. Open

@@ -51,10 +51,10 @@ const defaults = {
 
 async function captureFromSession(session: ActiveSession, options: { scale: CaptureScale; timeoutMs: number; signal?: AbortSignal }): Promise<HelperImage> {
   const native = await captureSessionScreenshot(session, options);
-  if (native === undefined) throw new CaptureHelperError("unavailable", "The session returned no image. Protected windows cannot be captured.");
+  if (native === undefined) throw new CaptureHelperError("unavailable", "The uiautomator controller returned no image. Protected windows cannot be captured.");
   const dimensions = verifyScreenshot(native);
   return { buffer: resizeScreenshot(native, options.scale), metadata: {
-    captureMethod: "session_ui_automation", protectedContent: "unknown", fallbackAttempted: "false",
+    captureMethod: "uiautomator", protectedContent: "unknown", fallbackAttempted: "false",
     requestedScale: String(options.scale), appliedScale: String(options.scale),
     nativeWidthPx: String(dimensions.captureWidthPx), nativeHeightPx: String(dimensions.captureHeightPx),
   } };

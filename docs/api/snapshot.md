@@ -239,6 +239,7 @@ In default raw CLI output, successful `snapshot` XML lives inside the step resul
     "error": null
   },
   "deviceId": "<device_serial>",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }
@@ -363,6 +364,7 @@ because it produces reproducible results that any device can create and run.
     "error": null
   },
   "deviceId": "emulator-5554",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }

@@ -176,7 +176,7 @@ export function getNamedMcpTools(
           });
           if (!extracted.ok) return buildMcpErrorResult({
             code: extracted.error, message: extracted.message, envelope: result.envelope,
-            deviceId: result.deviceId, terminalSource: result.terminalSource,
+            deviceId: result.deviceId, controller: result.controller, terminalSource: result.terminalSource,
           });
           return buildSuccessResult({ ...buildExecutionSuccessPayload(result), query: JSON.parse(extracted.value) });
         });
@@ -362,6 +362,7 @@ export function getNamedMcpTools(
               message: extracted.message,
               envelope: result.envelope,
               deviceId: result.deviceId,
+              controller: result.controller,
               terminalSource: result.terminalSource,
             });
           }
@@ -374,6 +375,7 @@ export function getNamedMcpTools(
                 message: parsedReadAll.message,
                 envelope: result.envelope,
                 deviceId: result.deviceId,
+                controller: result.controller,
                 terminalSource: result.terminalSource,
               });
             }

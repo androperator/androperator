@@ -75,6 +75,7 @@ export async function cmdRecordStart(options: {
         {
           envelope: result.envelope,
           deviceId: result.deviceId,
+          controller: result.controller,
           terminalSource: result.terminalSource,
           isCanonicalTerminal: result.terminalSource === "androperator_result",
         },
@@ -107,6 +108,7 @@ export async function cmdRecordStop(options: {
         {
           envelope: result.envelope,
           deviceId: result.deviceId,
+          controller: result.controller,
           terminalSource: result.terminalSource,
           isCanonicalTerminal: result.terminalSource === "androperator_result",
         },

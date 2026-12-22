@@ -6,12 +6,14 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { runAdb } from "../../adapters/android-bridge/adbClient.js";
 import {
-  getSessionDir, getSessionPath, isDroidSimHardware, READ_HARDWARE, readActiveSession, readSessionCrash, removeActiveSession, writeActiveSession, type ActiveSession, type SessionCrash,
+  getActiveSession, getSessionDir, getSessionPath, isDroidSimHardware, READ_HARDWARE, readActiveSession, readSessionCrash, removeActiveSession, writeActiveSession, type ActiveSession, type SessionCrash,
 } from "../../adapters/android-bridge/activeSession.js";
 import type { RuntimeConfig } from "../../adapters/android-bridge/runtimeConfig.js";
 import { requestSession } from "../../adapters/android-bridge/sessionTransport.js";
 import { ERROR_CODES, isAndroperatorError } from "../../contracts/errors.js";
+import { DEFAULT_OPERATOR_PACKAGE } from "../config/resolveOperatorPackage.js";
 import { hasListedPackage } from "../device/grantPermissions.js";
+import { checkApkPresence } from "../doctor/checks/readinessChecks.js";
 import { resolveDevice } from "../devices/resolveDevice.js";
 import { getOperatorPackageApkPath } from "../version/compatibility.js";
 import { BOOTSTRAP_CLASS, buildRunnerApk, getRunnerPackage } from "./runnerApk.js";
@@ -19,9 +21,9 @@ import { BOOTSTRAP_CLASS, buildRunnerApk, getRunnerPackage } from "./runnerApk.j
 const PING_TIMEOUT_MS = 3000;
 const CLOSE_TIMEOUT_MS = 5000;
 const POLL_INTERVAL_MS = 50;
-export const DEFAULT_OPEN_TIMEOUT_MS = 30_000;
+export const DEFAULT_START_TIMEOUT_MS = 30_000;
 
-export interface OpenSessionOptions {
+export interface UseUiautomatorOptions {
   app: string;
   activity?: string;
   operatorApk?: string;
@@ -30,17 +32,26 @@ export interface OpenSessionOptions {
   timeoutMs?: number;
 }
 
-/** Public view of a session. The token stays in the private session file. */
-export interface SessionSummary {
+/** Public view of the uiautomator controller. The token stays in its private file. */
+export interface UiautomatorStatus {
   deviceId: string;
+  controller: "uiautomator";
   app: string;
   runnerPackage: string;
   droidSim: boolean;
-  openedAt: string;
+  startedAt: string;
 }
 
-function summarize({ deviceId, app, runnerPackage, droidSim, openedAt }: ActiveSession): SessionSummary {
-  return { deviceId, app, runnerPackage, droidSim, openedAt };
+export interface OperatorStatus {
+  deviceId: string;
+  controller: "operator";
+  operatorPackage: string;
+  /** Why the installed Operator cannot be used. This checks the package only; doctor checks the rest. */
+  problem?: { code: string; message: string };
+}
+
+function summarize({ deviceId, app, runnerPackage, droidSim, startedAt }: ActiveSession): UiautomatorStatus {
+  return { deviceId, controller: "uiautomator", app, runnerPackage, droidSim, startedAt };
 }
 
 function expandHome(path: string): string {
@@ -84,20 +95,20 @@ export function parseInstrumentOutput(output: string): { address: string } | { e
   return /^INSTRUMENTATION_CODE:/m.test(output) ? { error: "The instrumentation finished before it was ready" } : undefined;
 }
 
-export function openFailure(detail: string, app: string) {
+export function startFailure(detail: string, app: string) {
   if (/signature/i.test(detail)) {
     return {
-      code: ERROR_CODES.SESSION_SIGNATURE_MISMATCH,
-      message: `The session runner is not signed with the same key as ${app}. Pass --keystore with the keystore that signed the installed build. ${detail}`,
+      code: ERROR_CODES.CONTROLLER_SIGNATURE_MISMATCH,
+      message: `The uiautomator runner is not signed with the same key as ${app}. Pass --keystore with the keystore that signed the installed build. ${detail}`,
     };
   }
   if (/ClassNotFoundException: androperator\.session\./.test(detail)) {
     return {
-      code: ERROR_CODES.SESSION_OPEN_FAILED,
-      message: "The Operator APK is too old for app sessions. Run 'androperator operator download' to update it, or pass --operator-apk with a newer one.",
+      code: ERROR_CODES.CONTROLLER_START_FAILED,
+      message: "The Operator APK is too old for the uiautomator controller. Run 'androperator operator download' to update it, or pass --operator-apk with a newer one.",
     };
   }
-  return { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `The session for ${app} did not start: ${detail}` };
+  return { code: ERROR_CODES.CONTROLLER_START_FAILED, message: `The uiautomator controller for ${app} did not start: ${detail}` };
 }
 
 async function waitForAddress(logPath: string, pid: number, app: string, timeoutMs: number): Promise<string> {
@@ -107,10 +118,10 @@ async function waitForAddress(logPath: string, pid: number, app: string, timeout
     const parsed = parseInstrumentOutput(readFileSync(logPath, "utf8"));
     if (parsed !== undefined) {
       if ("address" in parsed) return parsed.address;
-      throw openFailure(parsed.error, app);
+      throw startFailure(parsed.error, app);
     }
-    if (!alive) throw openFailure(readFileSync(logPath, "utf8").trim() || "adb exited without output", app);
-    if (Date.now() >= deadline) throw openFailure(`not ready within ${timeoutMs}ms`, app);
+    if (!alive) throw startFailure(readFileSync(logPath, "utf8").trim() || "adb exited without output", app);
+    if (Date.now() >= deadline) throw startFailure(`not ready within ${timeoutMs}ms`, app);
     await delay(POLL_INTERVAL_MS);
   }
 }
@@ -119,7 +130,7 @@ async function forward(config: RuntimeConfig, socketName: string): Promise<numbe
   const result = await runAdb(config, ["forward", "tcp:0", `localabstract:${socketName}`]);
   const port = Number(result.stdout.trim());
   if (result.code !== 0 || !Number.isInteger(port) || port <= 0) {
-    throw { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `adb forward failed: ${(result.stderr || result.stdout).trim()}` };
+    throw { code: ERROR_CODES.CONTROLLER_START_FAILED, message: `adb forward failed: ${(result.stderr || result.stdout).trim()}` };
   }
   return port;
 }
@@ -128,26 +139,18 @@ function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'"'"'`)}'`;
 }
 
-export async function openSession(config: RuntimeConfig, options: OpenSessionOptions): Promise<SessionSummary> {
+/** Starts the app fresh under a new runner, replacing any running or crashed one on the device. */
+export async function useUiautomator(config: RuntimeConfig, options: UseUiautomatorOptions): Promise<UiautomatorStatus> {
   const { app } = options;
   const { deviceId } = await resolveDevice(config);
   const device: RuntimeConfig = { ...config, deviceId };
-
-  const existing = readActiveSession(deviceId);
-  if (existing !== undefined) {
-    throw {
-      code: ERROR_CODES.SESSION_ALREADY_OPEN,
-      message: `A session for ${existing.app} is already recorded on ${deviceId}. Close it with 'androperator session close --device ${deviceId}'.`,
-      details: summarize(existing),
-    };
-  }
 
   const operatorApk = requireFile(
     options.operatorApk ?? getOperatorPackageApkPath(config.operatorPackage), ERROR_CODES.OPERATOR_APK_NOT_FOUND,
     "Run 'androperator operator download', or pass --operator-apk.",
   );
   const keystore = requireFile(
-    options.keystore ?? "~/.android/debug.keystore", ERROR_CODES.SESSION_RUNNER_BUILD_FAILED,
+    options.keystore ?? "~/.android/debug.keystore", ERROR_CODES.CONTROLLER_RUNNER_BUILD_FAILED,
     "Pass --keystore with the keystore that signed the installed app.",
   );
   const [packages, hardware] = await Promise.all([
@@ -158,7 +161,7 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
     throw { code: ERROR_CODES.DEVICE_SHELL_UNAVAILABLE, message: `Could not list packages on ${deviceId}: ${packages.stderr.trim()}` };
   }
   if (!hasListedPackage(packages.stdout, app)) {
-    throw { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `${app} is not installed on ${deviceId}. Install the build you want to test, then retry.` };
+    throw { code: ERROR_CODES.CONTROLLER_START_FAILED, message: `${app} is not installed on ${deviceId}. Install the build you want to test, then retry.` };
   }
 
   const droidSim = isDroidSimHardware(hardware.stdout);
@@ -166,8 +169,11 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
   const workDir = await mkdtemp(join(tmpdir(), "androperator-session-"));
   try {
     const apk = await buildRunnerApk(device, { app, operatorApk, signing: { keystore, keyAlias: options.keyAlias }, workDir });
+    // Stop a running controller only once its replacement is ready, so that a mistake leaves it working.
+    const existing = readActiveSession(deviceId);
+    if (existing !== undefined) await stopSession(device, existing);
     const install = await runAdb(device, ["install", "-r", "-t", apk], { timeoutMs: 120_000 });
-    if (install.code !== 0) throw openFailure(`runner install failed: ${(install.stderr || install.stdout).trim()}`, app);
+    if (install.code !== 0) throw startFailure(`runner install failed: ${(install.stderr || install.stdout).trim()}`, app);
   } finally {
     await rm(workDir, { recursive: true, force: true });
   }
@@ -198,11 +204,17 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
 
   let port: number | undefined;
   try {
-    if (instrument.pid === undefined) throw openFailure("adb could not be started", app);
-    const address = await waitForAddress(logPath, instrument.pid, app, options.timeoutMs ?? DEFAULT_OPEN_TIMEOUT_MS);
+    if (instrument.pid === undefined) throw startFailure("adb could not be started", app);
+    const address = await waitForAddress(logPath, instrument.pid, app, options.timeoutMs ?? DEFAULT_START_TIMEOUT_MS);
     port = socketName === undefined ? Number(address.slice("tcp:".length)) : await forward(device, socketName);
     const session: ActiveSession = {
-      deviceId, app, runnerPackage, port, token, instrumentPid: instrument.pid, droidSim, openedAt: new Date().toISOString(),
+      deviceId, app, runnerPackage, port, token, instrumentPid: instrument.pid, droidSim, startedAt: new Date().toISOString(),
+      startFlags: Object.entries({
+        "--activity": options.activity,
+        "--keystore": options.keystore === undefined ? undefined : keystore,
+        "--key-alias": options.keyAlias,
+        "--operator-apk": operatorApk === getOperatorPackageApkPath(DEFAULT_OPERATOR_PACKAGE) ? undefined : operatorApk,
+      }).flatMap(([flag, value]) => value === undefined ? [] : [flag, value]),
     };
     await requestSession(session, undefined, { timeoutMs: PING_TIMEOUT_MS });
     writeActiveSession(session);
@@ -213,7 +225,7 @@ export async function openSession(config: RuntimeConfig, options: OpenSessionOpt
     await cleanUpDevice(device, { app, runnerPackage, droidSim, port });
     removeActiveSession(deviceId);
     if (crash?.stackTrace !== undefined) {
-      throw { code: ERROR_CODES.SESSION_OPEN_FAILED, message: `${app} crashed while the session was opening: ${crash.reason}`, details: { crash } };
+      throw { code: ERROR_CODES.CONTROLLER_START_FAILED, message: `${app} crashed while the uiautomator controller was starting: ${crash.reason}`, details: { crash } };
     }
     throw error;
   }
@@ -228,8 +240,7 @@ async function cleanUpDevice(
   await runAdb(config, ["uninstall", session.runnerPackage]);
 }
 
-export async function closeSession(config: RuntimeConfig): Promise<SessionSummary> {
-  const session = await requireSession(config);
+async function stopSession(config: RuntimeConfig, session: ActiveSession): Promise<void> {
   try {
     await requestSession(session, { type: "close" }, { timeoutMs: CLOSE_TIMEOUT_MS });
   } catch (error) {
@@ -240,22 +251,37 @@ export async function closeSession(config: RuntimeConfig): Promise<SessionSummar
   while (isProcessAlive(session.instrumentPid) && Date.now() < deadline) await delay(POLL_INTERVAL_MS);
   await cleanUpDevice({ ...config, deviceId: session.deviceId }, session);
   removeActiveSession(session.deviceId);
-  return summarize(session);
 }
 
-export async function getSessionStatus(config: RuntimeConfig): Promise<SessionSummary & { responding: boolean; crash?: SessionCrash }> {
-  const session = await requireSession(config);
+async function locate(config: RuntimeConfig): Promise<{ deviceId: string; session: ActiveSession | undefined }> {
+  // An explicit serial may name a device that has since disconnected but still has a recorded controller.
+  const recorded = getActiveSession(config);
+  if (recorded !== undefined) return { deviceId: recorded.deviceId, session: recorded };
+  const { deviceId } = await resolveDevice(config);
+  return { deviceId, session: readActiveSession(deviceId) };
+}
+
+async function getOperatorStatus(config: RuntimeConfig, deviceId: string): Promise<OperatorStatus> {
+  const check = await checkApkPresence({ ...config, deviceId });
+  return {
+    deviceId, controller: "operator", operatorPackage: config.operatorPackage,
+    ...(check.status === "fail" && check.code !== undefined
+      ? { problem: { code: check.code, message: [check.summary, check.detail].filter(Boolean).join(" ") } } : {}),
+  };
+}
+
+export async function useOperator(config: RuntimeConfig): Promise<OperatorStatus & { stoppedApp?: string }> {
+  const { deviceId, session } = await locate(config);
+  if (session !== undefined) await stopSession(config, session);
+  return { ...await getOperatorStatus(config, deviceId), ...(session === undefined ? {} : { stoppedApp: session.app }) };
+}
+
+export async function getControllerStatus(
+  config: RuntimeConfig,
+): Promise<OperatorStatus | (UiautomatorStatus & { responding: boolean; crash?: SessionCrash })> {
+  const { deviceId, session } = await locate(config);
+  if (session === undefined) return getOperatorStatus(config, deviceId);
   const responding = await isSessionResponding(session);
-  const crash = responding ? undefined : readSessionCrash(session.deviceId);
+  const crash = responding ? undefined : readSessionCrash(deviceId);
   return { ...summarize(session), responding, ...(crash === undefined ? {} : { crash }) };
-}
-
-async function requireSession(config: RuntimeConfig): Promise<ActiveSession> {
-  // An explicit serial may name a device that has since disconnected but still has a session record.
-  const deviceId = config.deviceId ?? (await resolveDevice(config)).deviceId;
-  const session = readActiveSession(deviceId);
-  if (session === undefined) {
-    throw { code: ERROR_CODES.SESSION_NOT_FOUND, message: `No session is open on ${deviceId}. Start one with 'androperator session open <package> --device ${deviceId}'.` };
-  }
-  return session;
 }

@@ -21,9 +21,9 @@ function unsupportedReason(session: ActiveSession, action: ExecutionAction): str
     return "it requires the installed Operator";
   }
   if (action.type === "close_app" && action.params?.applicationId === session.app) {
-    return "stopping the app under test would end the session. Use 'androperator session close'";
+    return "stopping the app under test would stop the controller. Use 'androperator controller use operator'";
   }
-  if (isHostInputAction(action)) return "device-specific buttons are not available in a session";
+  if (isHostInputAction(action)) return "device-specific buttons need the operator controller";
   if (session.droidSim && action.type === "press_key" && ["home", "recents"].includes(action.params?.key?.trim().toLowerCase() ?? "")) {
     return "DroidSim has no launcher or recents screen";
   }
@@ -36,8 +36,8 @@ export function findUnsupportedSessionAction(session: ActiveSession, execution: 
     const reason = unsupportedReason(session, action);
     if (reason !== undefined) {
       return {
-        code: ERROR_CODES.SESSION_ACTION_UNSUPPORTED,
-        message: `${action.type} is not supported while a session is open on ${session.deviceId}: ${reason}.`,
+        code: ERROR_CODES.CONTROLLER_ACTION_UNSUPPORTED,
+        message: `${action.type} is not supported by the uiautomator controller on ${session.deviceId}: ${reason}.`,
         details: { actionId: action.id, actionType: action.type, app: session.app },
       };
     }

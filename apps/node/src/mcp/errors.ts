@@ -82,6 +82,7 @@ function sanitizeMcpErrorPayload(error: Record<string, unknown>): McpErrorPayloa
   if (typeof error.deviceId === "string" && error.deviceId.length > 0) {
     payload.deviceId = error.deviceId;
   }
+  if (typeof error.controller === "string") payload.controller = error.controller;
   if (typeof error.terminalSource === "string" && error.terminalSource.length > 0) {
     payload.terminalSource = error.terminalSource;
   }

@@ -45,7 +45,7 @@ is optional offline/broad context, not a prerequisite.
 | Retain still evidence | `evidence capture` retains a screenshot, hierarchy and component results; [evidence contract](https://docs.androperator.com/api/evidence/) |
 | Capture screen video | `evidence video` captures managed video evidence; [video lifecycle and verification](https://docs.androperator.com/api/evidence/#managed-video) |
 | Inspect a human demonstration | `recording` captures accessibility events as NDJSON for export and analysis; [recording contract](https://docs.androperator.com/api/recording/). This is not MP4 video or executable replay. |
-| Control an app you build without the installed Operator, get its crash reasons, or use DroidSim | `session open <package>`, then ordinary commands; `session status` after a crash; [app sessions](https://docs.androperator.com/api/sessions/) |
+| Control an app you build without the installed Operator, get its crash reasons, or use DroidSim | `controller use uiautomator <package>`, then ordinary commands; `controller status` after a crash; [controllers](https://docs.androperator.com/api/controllers/) |
 | Install or prepare a target | `devices`, `emulator`, `doctor`; [setup](https://docs.androperator.com/setup/) |
 
 CLI names and JSON action types differ: `open` invokes `open_app`. One-shot CLI

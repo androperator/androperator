@@ -102,6 +102,7 @@ Successful shape:
 {
   "ok": true,
   "deviceId": "emulator-5554",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "envelope": {
     "commandId": "serve-snap-1710000000000",
@@ -321,6 +322,7 @@ Representative serve-layer `400` wrappers for this route:
 {
   "ok": true,
   "deviceId": "emulator-5554",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "envelope": {
     "commandId": "open-settings",
@@ -411,6 +413,7 @@ Notes:
 {
   "ok": true,
   "deviceId": "emulator-5554",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "envelope": {
     "commandId": "serve-snap-1710000000000",
@@ -479,6 +482,7 @@ correlation fields and detail-recovery guidance.
 {
   "ok": true,
   "deviceId": "emulator-5554",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "envelope": {
     "commandId": "serve-shot-1710000000000",

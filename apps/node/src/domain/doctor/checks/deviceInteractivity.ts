@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { runAdb, type AdbResult } from "../../../adapters/android-bridge/adbClient.js";
+import { describeUiautomatorAlternative, getController } from "../../../adapters/android-bridge/activeSession.js";
 import { broadcastAgentCommand } from "../../../adapters/android-bridge/broadcastAgentCommand.js";
 import { waitForResultEnvelope, type LogcatResult } from "../../../adapters/android-bridge/logcatResultReader.js";
 import { type RuntimeConfig } from "../../../adapters/android-bridge/runtimeConfig.js";
@@ -209,7 +210,9 @@ export async function probeInteractiveState(
       ok: false,
       details: { ...result.probeEvidence, runtimeErrorCode: runtimeCode },
       code,
-      message: `Operator returned an error: ${result.envelope.error ?? "Unknown error"}`,
+      message: `Operator returned an error: ${result.envelope.error ?? "Unknown error"}` +
+        (code === ERROR_CODES.DEVICE_ACCESSIBILITY_NOT_RUNNING && getController(config) === "operator"
+          ? `. ${describeUiautomatorAlternative(config.deviceId)}` : ""),
     };
   }
 

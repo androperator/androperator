@@ -301,37 +301,44 @@ Subcommands:
   remediate Inspect connected devices and apply remediation policy
 `;
 
-const HELP_SESSION = `androperator session
+const HELP_CONTROLLER = `androperator controller
 
 Usage:
-  androperator session open <package> [--activity <class>] [--keystore <path>] [--key-alias <alias>] [--operator-apk <path>] [--device <id>]
-  androperator session status [--device <id>]
-  androperator session close [--device <id>]
+  androperator controller status [--device <id>]
+  androperator controller use uiautomator <package> [--activity <class>] [--keystore <path>] [--key-alias <alias>] [--operator-apk <path>] [--device <id>]
+  androperator controller use operator [--device <id>]
 
-Options:
+Controllers:
+  operator               Default. The installed Operator app and its accessibility service. Controls any app.
+  uiautomator            Android's UiAutomation API, run inside one app that you can sign. Needs no installed
+                         Operator or accessibility permission. Reports why the app crashed. Required on DroidSim.
+
+Options for use uiautomator:
   <package>              Installed app to control. You must hold its signing key. --app <package> also works.
   --activity <class>     Activity to launch (default: the app's launcher activity)
   --keystore <path>      Keystore that signed the installed app (default: ~/.android/debug.keystore)
   --key-alias <alias>    Key alias, required when the keystore holds several keys
   --operator-apk <path>  Operator APK to run (default: the downloaded APK for --operator-package)
+  --timeout <ms>         Time allowed for the controller to start (default: 30000)
+
+Common options:
   --device <id>          Target device serial
-  --timeout <ms>         Time allowed for the runner to start (default: 30000)
   --output <json|pretty> Output format (default: json)
 
 Notes:
-  - While a session is open, snapshot, click, type and other commands for that device use it automatically.
-  - Works on physical devices, emulators and DroidSim, through UiAutomation instead of an accessibility service.
-  - DroidSim always needs a session. Elsewhere, use one only when you do not want the installed Operator.
-  - Opening a session restarts the app. Closing it stops the app.
-  - If the app crashes, session status returns the exception and stack trace until you close the session.
-  - Requires Android SDK build-tools and a platform on this machine.
-  - Set ANDROPERATOR_SESSION_KEYSTORE_PASSWORD when the keystore password is not "android".
-  - Toasts, on-screen logs, recording, notifications, media and wallpaper need the installed Operator.
+  - The choice applies to one device until you change it. snapshot, click, type and other commands need no extra flag.
+  - use uiautomator installs a small runner and restarts the app. Run it again after a crash or to switch apps.
+  - use operator stops the app that uiautomator was controlling and removes the runner.
+  - Commands never switch controllers by themselves. Results name the one used in "controller".
+  - After a crash, controller status returns the exception and stack trace until the next controller use.
+  - uiautomator requires Android SDK build-tools and a platform on this machine.
+  - Set ANDROPERATOR_CONTROLLER_KEYSTORE_PASSWORD when the keystore password is not "android".
+  - Toasts, on-screen logs, recording, notifications, media and wallpaper need the operator controller.
 
 Examples:
-  androperator session open com.example.app --device <id>
+  androperator controller use uiautomator com.example.app --device <id>
   androperator snapshot --device <id>
-  androperator session close --device <id>
+  androperator controller use operator --device <id>
 `;
 
 const HELP_INSTALL = `androperator install
@@ -1014,8 +1021,8 @@ const SERVE_FLAG_ALIASES: readonly CliFlagAliasSpec[] = [
   { canonical: "--host", aliases: ["--bind"] },
 ] as const;
 
-const SESSION_OPEN_EXAMPLE = "androperator session open com.example.app --device <id>";
-const SESSION_OPEN_FLAGS = ["--app", "--activity", "--keystore", "--key-alias", "--operator-apk"] as const;
+const CONTROLLER_EXAMPLE = "androperator controller use uiautomator com.example.app --device <id>";
+const UIAUTOMATOR_FLAGS = ["--app", "--activity", "--keystore", "--key-alias", "--operator-apk"] as const;
 
 // operator
 COMMANDS["operator"] = {
@@ -1084,39 +1091,49 @@ COMMANDS["operator"] = {
   },
 };
 
-// session
-COMMANDS["session"] = {
-  name: "session",
+// controller
+COMMANDS["controller"] = {
+  name: "controller",
   group: "Setup",
-  summary: "Control one app you build through its own process, without the installed Operator",
-  documentedFlags: ["--app", "--activity", "--keystore", "--key-alias", "--operator-apk"],
-  supportedFlags: (rest) => rest[0] === "open" || rest[0] === "start" ? [...SESSION_OPEN_FLAGS] : [],
+  summary: "Choose what controls the device: the installed Operator or uiautomator",
+  documentedFlags: [...UIAUTOMATOR_FLAGS],
+  supportedFlags: (rest) => rest[0] === "use" && rest.includes("uiautomator") ? [...UIAUTOMATOR_FLAGS] : [],
   flagAliases: CLOSE_TARGET_FLAG_ALIASES,
-  topLevelBlock: `  session open <package> [--device <id>] [--keystore <path>]
-                                            Control one app you build, without the installed Operator
-  session status [--device <id>]            Report the open session and whether it responds
-  session close [--device <id>]             End the session and remove its runner`,
-  help: HELP_SESSION,
+  topLevelBlock: `  controller status [--device <id>]         Show what controls the device: operator (default) or uiautomator
+  controller use uiautomator <package> [--device <id>] [--keystore <path>]
+                                            Control one app you can sign through UiAutomation, without the
+                                            installed Operator or accessibility service. Required on DroidSim
+  controller use operator [--device <id>]   Return to the installed Operator and its accessibility service`,
+  help: HELP_CONTROLLER,
   handler: async ({ rest, format, logger, deviceId, operatorPackage, timeoutMs }) => {
     const common = { format, logger, deviceId, operatorPackage };
-    const commands = await import("./commands/session.js");
-    const positionals = barePositionalTokens(rest, SESSION_OPEN_FLAGS, []).slice(1);
-    if (rest[0] === "open" || rest[0] === "start") {
-      const value = (flag: string) => getStringOptStrict(rest, flag, [...SESSION_OPEN_FLAGS]);
-      const apps = [...new Set([...positionals, value("--app")].filter(app => app !== undefined))];
-      if (apps.length === 0) throw new UsageError(`session open requires the package of an installed app. Example: ${SESSION_OPEN_EXAMPLE}`);
-      if (apps.length > 1) throw new UsageError(`session open takes one package, received ${apps.join(", ")}`);
-      const app = apps[0];
-      if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(app)) throw new UsageError(`'${app}' is not an Android package name. Example: ${SESSION_OPEN_EXAMPLE}`);
-      return commands.cmdSessionOpen({
-        ...common, app, timeoutMs, activity: value("--activity"), keystore: value("--keystore"),
-        keyAlias: value("--key-alias"), operatorApk: value("--operator-apk"),
-      });
+    const commands = await import("./commands/controller.js");
+    const [subcommand, ...positionals] = barePositionalTokens(rest, UIAUTOMATOR_FLAGS, []);
+    if (subcommand === "status") {
+      if (positionals.length > 0) throw new UsageError(`Unexpected argument for controller status: ${positionals[0]}`);
+      return commands.cmdControllerStatus(common);
     }
-    if (rest[0] !== undefined && positionals.length > 0) throw new UsageError(`Unexpected argument for session ${rest[0]}: ${positionals[0]}`);
-    if (rest[0] === "close" || rest[0] === "stop") return commands.cmdSessionClose(common);
-    if (rest[0] === "status") return commands.cmdSessionStatus(common);
-    throw new UsageError(`Use session open <package>, session status, or session close. Example: ${SESSION_OPEN_EXAMPLE}`);
+    if (subcommand !== "use") {
+      throw new UsageError(`Use controller status, controller use operator, or controller use uiautomator <package>. Example: ${CONTROLLER_EXAMPLE}`);
+    }
+    const [controller, ...packages] = positionals;
+    if (controller === "operator") {
+      if (packages.length > 0) throw new UsageError(`controller use operator takes no package, received ${packages[0]}`);
+      return commands.cmdControllerUseOperator(common);
+    }
+    if (controller !== "uiautomator") {
+      throw new UsageError(`${controller === undefined ? "controller use requires a controller" : `Unknown controller '${controller}'`}. Use operator, or uiautomator <package>. Example: ${CONTROLLER_EXAMPLE}`);
+    }
+    const value = (flag: string) => getStringOptStrict(rest, flag, [...UIAUTOMATOR_FLAGS]);
+    const apps = [...new Set([...packages, value("--app")].filter(app => app !== undefined))];
+    if (apps.length === 0) throw new UsageError(`controller use uiautomator requires the package of an installed app. Example: ${CONTROLLER_EXAMPLE}`);
+    if (apps.length > 1) throw new UsageError(`controller use uiautomator takes one package, received ${apps.join(", ")}`);
+    const app = apps[0];
+    if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(app)) throw new UsageError(`'${app}' is not an Android package name. Example: ${CONTROLLER_EXAMPLE}`);
+    return commands.cmdControllerUseUiautomator({
+      ...common, app, timeoutMs, activity: value("--activity"), keystore: value("--keystore"),
+      keyAlias: value("--key-alias"), operatorApk: value("--operator-apk"),
+    });
   },
 };
 
@@ -3475,6 +3492,9 @@ export function isRemovedTopLevelCommand(cmd: string): boolean {
   return REMOVED_TOP_LEVEL_COMMANDS.has(cmd);
 }
 
+/** Likely guesses for the uiautomator controller that are not close enough in spelling to be suggested. */
+const UIAUTOMATOR_GUESSES = new Set(["uiautomator", "uiautomation", "instrument", "instrumentation", "attach"]);
+
 export function didYouMean(cmd: string, rest: string[], commands: Record<string, CommandDef>): string {
   // Check removed compound commands first - give precise migration guidance.
   const compoundMap = REMOVED_COMPOUND_COMMANDS[cmd];
@@ -3493,6 +3513,13 @@ export function didYouMean(cmd: string, rest: string[], commands: Record<string,
     return JSON.stringify({
       code: "UNKNOWN_COMMAND",
       message: `'${cmd}' has been removed. Use one of: ${validSubs} - e.g. 'androperator snapshot'. Run --help for available commands.`,
+    });
+  }
+  if (UIAUTOMATOR_GUESSES.has(cmd)) {
+    return JSON.stringify({
+      code: "UNKNOWN_COMMAND",
+      message: `Unknown command: ${cmd}. To control an app through UiAutomation, use 'controller use uiautomator <package>'. Run 'androperator controller --help' for usage.`,
+      suggestion: "controller",
     });
   }
   const threshold = Math.max(2, Math.floor(cmd.length / 2));

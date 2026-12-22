@@ -159,6 +159,7 @@ Expected success wrapper shape:
     ]
   },
   "deviceId": "<device_serial>",
+  "controller": "operator",
   "terminalSource": "androperator_result",
   "isCanonicalTerminal": true
 }

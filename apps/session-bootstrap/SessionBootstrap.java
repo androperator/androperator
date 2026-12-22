@@ -15,7 +15,7 @@ import java.lang.reflect.InvocationTargetException;
 import org.json.JSONObject;
 
 /**
- * Instrumentation entry point for "androperator session open".
+ * Instrumentation entry point for "androperator controller use uiautomator".
  *
  * Android puts an instrumentation APK ahead of the target app on one shared class path, so any
  * library packaged here would replace the target's own copy. This class therefore depends on the

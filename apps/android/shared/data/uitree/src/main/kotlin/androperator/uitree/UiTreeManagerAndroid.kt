@@ -3,7 +3,6 @@ package androperator.uitree
 import action.coroutine.ensureExecutionActive
 import kotlin.coroutines.coroutineContext
 import action.log.Log
-import android.accessibilityservice.AccessibilityService
 import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
@@ -15,7 +14,8 @@ import androperator.accessibilityservice.TextInputConnectionSource
 import androperator.accessibilityservice.TextInputEditorInfo
 import androperator.accessibilityservice.TextInputSession
 import androperator.accessibilityservice.boundsInScreenRect
-import androperator.accessibilityservice.currentAccessibilityService
+import androperator.accessibilityservice.UiAutomationBackend
+import androperator.accessibilityservice.currentUiAutomationBackend
 import androperator.accessibilityservice.debugNode
 import androperator.accessibilityservice.debugNodeRedacted
 import androperator.accessibilityservice.dispatchLongPress
@@ -45,10 +45,10 @@ class UiTreeManagerAndroid(
 
     override suspend fun dragAt(startX: Int, startY: Int, endX: Int, endY: Int, holdDurationMs: Long, moveDurationMs: Long, waypoints: List<androperator.uitree.DragWaypoint>): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
         val metrics = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
-        (service.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
+        (service.context.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
         if (startX !in 0 until metrics.widthPixels || endX !in 0 until metrics.widthPixels ||
             startY !in 0 until metrics.heightPixels || endY !in 0 until metrics.heightPixels ||
             (startX == endX && startY == endY && waypoints.none { it.x != startX || it.y != startY }) ||
@@ -62,10 +62,10 @@ class UiTreeManagerAndroid(
 
     override suspend fun swipeAt(startX: Int, startY: Int, endX: Int, endY: Int, durationMs: Long): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
         val metrics = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
-        (service.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
+        (service.context.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
         if (startX !in 0 until metrics.widthPixels || endX !in 0 until metrics.widthPixels ||
             startY !in 0 until metrics.heightPixels || endY !in 0 until metrics.heightPixels ||
             (startX == endX && startY == endY) || durationMs !in 1L..10000L) return false
@@ -79,7 +79,7 @@ class UiTreeManagerAndroid(
         clickTypes: UiTreeClickTypes,
     ): Boolean {
         // Get the live AccessibilityNodeInfo from the direct reference
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
         val accessibilityNodeInfo = uiNode.accessibilityNodeInfo as? AccessibilityNodeInfo ?: return false
 
         // Try each click type in order until one succeeds
@@ -106,7 +106,7 @@ class UiTreeManagerAndroid(
         y: Float,
         clickTypes: UiTreeClickTypes,
     ): Boolean {
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
 
         for (clickType in clickTypes.ordered) {
             val success =
@@ -172,7 +172,7 @@ class UiTreeManagerAndroid(
         endYRatio: Float,
         durationMs: Long,
     ): Boolean {
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
 
         // Get the live AccessibilityNodeInfo from the direct reference
         val accessibilityNodeInfo = uiNode.accessibilityNodeInfo as? AccessibilityNodeInfo ?: return false
@@ -192,7 +192,7 @@ class UiTreeManagerAndroid(
         endXRatio: Float,
         durationMs: Long,
     ): Boolean {
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return false
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return false
 
         // Get the live AccessibilityNodeInfo from the direct reference
         val accessibilityNodeInfo = uiNode.accessibilityNodeInfo as? AccessibilityNodeInfo ?: return false
@@ -213,7 +213,7 @@ class UiTreeManagerAndroid(
      */
     private suspend fun performClick(
         accessibilityNodeInfo: AccessibilityNodeInfo,
-        service: AccessibilityService,
+        service: UiAutomationBackend,
         uiNode: UiNode,
     ): Boolean {
         // 1) Try ACTION_CLICK on clickable ancestor
@@ -242,7 +242,7 @@ class UiTreeManagerAndroid(
      */
     private suspend fun performLongClick(
         accessibilityNodeInfo: AccessibilityNodeInfo,
-        service: AccessibilityService,
+        service: UiAutomationBackend,
         uiNode: UiNode,
     ): Boolean {
         // 1) Try ACTION_LONG_CLICK on long-clickable ancestor

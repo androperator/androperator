@@ -649,6 +649,7 @@ describe("runExecution", () => {
     runner.queueResult({ code: 0, stdout: "List of devices attached\ntest-device-1\tdevice\n", stderr: "" });
     runner.queueResult({ code: 0, stdout: "", stderr: "" });
     runner.queueResult({ code: 0, stdout: "", stderr: "" });
+    runner.queueResult({ code: 0, stdout: "ranchu\n", stderr: "" });
     runner.spawn = ((command, args, options) => {
       runner.calls.push({ command, args, options });
       const proc = new EventEmitter() as EventEmitter & {
@@ -690,6 +691,7 @@ describe("runExecution", () => {
         "-s test-device-1 devices",
         "-s test-device-1 shell pm list packages com.test.operator.dev",
         "-s test-device-1 shell pm list packages com.test.operator",
+        "-s test-device-1 shell getprop ro.hardware",
       ]
     );
   });

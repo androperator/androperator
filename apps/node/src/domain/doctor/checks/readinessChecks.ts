@@ -5,6 +5,7 @@ import { ERROR_CODES } from "../../../contracts/errors.js";
 import type { StepResult } from "../../../contracts/result.js";
 import { runExecution } from "../../executions/runExecution.js";
 import { waitForResultEnvelope } from "../../../adapters/android-bridge/logcatResultReader.js";
+import { getActiveSession, isDroidSimHardware, READ_HARDWARE } from "../../../adapters/android-bridge/activeSession.js";
 import {
   buildDeviceNotInteractiveError,
   isInteractiveAutomationReady,
@@ -57,6 +58,14 @@ function buildMissingApkFixSteps(config: RuntimeConfig): Array<{ kind: "shell" |
 }
 
 export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorCheckResult> {
+  const session = getActiveSession(config);
+  if (session !== undefined) {
+    return {
+      id: "readiness.apk.presence",
+      status: "pass",
+      summary: `Session open for ${session.app}; the installed Operator is not used.`,
+    };
+  }
   const listPackages = ["shell", "pm", "list", "packages"];
   if (config.androidUserId !== undefined) listPackages.push("--user", String(config.androidUserId));
   const packageList = await runAdb(config, [...listPackages, config.operatorPackage]);
@@ -108,6 +117,24 @@ export async function checkApkPresence(config: RuntimeConfig): Promise<DoctorChe
             { kind: "manual", value: `Public installs typically use com.androperator.operator; local debug builds use com.androperator.operator.dev` },
           ],
           docsUrl: DOCTOR_DOCS_URLS.operator,
+        },
+      };
+    }
+
+    const hardware = await runAdb(config, READ_HARDWARE);
+    if (hardware.code === 0 && isDroidSimHardware(hardware.stdout)) {
+      const openCommand = `androperator session open <package> --device ${config.deviceId}`;
+      return {
+        id: "readiness.apk.presence",
+        status: "fail",
+        code: ERROR_CODES.SESSION_REQUIRED,
+        summary: "DroidSim cannot run the installed Operator and no session is open.",
+        detail: `Open one for the installed app you want to control: ${openCommand}. Then repeat this command.`,
+        fix: {
+          title: "Open a session",
+          platform: "any",
+          steps: [{ kind: "manual", value: `Run '${openCommand}' with the package of an installed app you can sign.` }],
+          docsUrl: DOCTOR_DOCS_URLS.sessions,
         },
       };
     }
@@ -170,6 +197,13 @@ export async function checkSettings(config: RuntimeConfig): Promise<DoctorCheckR
 }
 
 export async function checkVersionCompatibility(config: RuntimeConfig): Promise<DoctorCheckResult> {
+  if (getActiveSession(config) !== undefined) {
+    return {
+      id: "readiness.version.compatibility",
+      status: "pass",
+      summary: "Not checked: the open session runs the Operator APK selected when it was opened.",
+    };
+  }
   const result = await probeVersionCompatibility(config);
   const errorCode = result.error?.code ?? ERROR_CODES.VERSION_INCOMPATIBLE;
 
@@ -320,6 +354,7 @@ export async function runHandshake(
   return {
     id: "readiness.handshake",
     status: "fail",
+    code: "code" in result ? result.code : undefined,
     summary: "Handshake failed with an unknown error.",
     detail: "error" in result ? result.error : "Unknown error",
   };

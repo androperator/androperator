@@ -485,6 +485,28 @@ describe("operator remediate", () => {
     assert.strictEqual(process.exitCode, undefined);
   });
 
+  it("does not install the Operator on DroidSim", async () => {
+    const report = buildReport({
+      ok: false,
+      criticalOk: false,
+      checks: [{ id: "readiness.apk.presence", status: "fail", code: ERROR_CODES.SESSION_REQUIRED, summary: "No session is open." }],
+    });
+    const output = await cmdOperatorRemediate(
+      { format: "json" },
+      {
+        listDevicesImpl: async () => [{ serial: "127.0.0.1:5570", state: "device" }],
+        doctorServiceFactory: () => ({ run: async () => report }),
+        downloadOperatorApkImpl: async () => { throw new Error("must not download"); },
+        setupOperatorImpl: async () => { throw new Error("must not install"); },
+      },
+    );
+
+    const device = JSON.parse(output).devices[0];
+    assert.strictEqual(device.status, "failed");
+    assert.strictEqual(device.needsSetup, false);
+    assert.strictEqual(device.setupAttempted, false);
+  });
+
   it("keeps user-facing debug APK remediation paths in canonical tilde form", async () => {
     const output = await cmdOperatorRemediate(
       { format: "json", operatorPackage: "com.androperator.operator.dev" },

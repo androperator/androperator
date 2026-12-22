@@ -69,6 +69,9 @@ That means:
 - `device` is eligible for auto-selection or explicit selection
 - `offline`, `unauthorized`, and other adb states are visible in `androperator devices` output but are not execution targets
 
+DroidSim appears as an ordinary target such as `127.0.0.1:5570`. It needs an open
+[app session](sessions.md) before other commands.
+
 Concrete example:
 
 ```json

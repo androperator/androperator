@@ -202,6 +202,44 @@ class ActionDiagnosticsTest : ActionTest {
         assertEquals(1, fixture.dispatches)
     }
 
+    @Test fun `scroll that closes and shrinks its container is not reported as movement`() = actionTest {
+        // Same list, same platform identity, but dragging past its end left a shorter, fixed panel.
+        val cases = listOf(
+            Triple(false, 50f, TaskScrollOutcome.Unknown),
+            Triple(true, 50f, TaskScrollOutcome.Moved), // Still scrolls, as under an expanding toolbar.
+            Triple(false, 100f, TaskScrollOutcome.Moved), // Same size, just nothing left to scroll.
+        )
+        for ((scrollable, height, expected) in cases) {
+            val reference = Any()
+            fun panel(scroll: Boolean, bottom: Float, label: String) = UiTree(node("root", children = listOf(
+                node("list", children = listOf(node("row", label)), scroll = scroll)
+                    .copy(accessibilityNodeInfo = reference, bounds = Rect(0f, 0f, 100f, bottom)))))
+            val fixture = Fixture(listOf(panel(true, 100f, "Last"), panel(scrollable, height, "First")), backgroundScope)
+            val result = fixture.ui.scrollOnce(settleDelay = Duration.ZERO)
+            assertEquals(expected, result.outcome)
+            val progress = Json.parseToJsonElement(result.progress!!).jsonObject
+            assertEquals(expected == TaskScrollOutcome.Moved, progress.getValue("comparable").jsonPrimitive.boolean)
+            assertEquals(if (expected == TaskScrollOutcome.Moved) "signature_changed" else "container_resized",
+                progress.getValue("reason").jsonPrimitive.content)
+            assertEquals(1, fixture.dispatches)
+        }
+    }
+
+    @Test fun `container hidden briefly after a scroll is compared once it returns`() = actionTest {
+        val hidden = tree(containers = 0)
+        val moved = tree(listOf(node("row", "Changed row")))
+        val returned = Fixture(listOf(tree(), hidden, null, hidden, moved), backgroundScope)
+        assertEquals(TaskScrollOutcome.Moved, returned.ui.scrollOnce(settleDelay = Duration.ZERO).outcome)
+        assertEquals(1, returned.dispatches, "Waiting must not repeat the gesture")
+
+        val gone = Fixture(listOf(tree(), hidden), backgroundScope)
+        val result = gone.ui.scrollOnce(settleDelay = Duration.ZERO)
+        assertEquals(TaskScrollOutcome.ContainerLost, result.outcome)
+        assertEquals("container_missing",
+            Json.parseToJsonElement(result.progress!!).jsonObject.getValue("reason").jsonPrimitive.content)
+        assertEquals(1, gone.dispatches)
+    }
+
     @Test fun `platform replacement with identical resource bounds and path cannot reveal scoped target`() = actionTest {
         val before = nestedTree(true, reference = Any())
         val after = nestedTree(false, target = true, reference = Any())

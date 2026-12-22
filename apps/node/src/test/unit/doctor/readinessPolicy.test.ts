@@ -34,6 +34,7 @@ class ReadinessRunner extends FakeProcessRunner {
     else if (action.endsWith("start-server")) stdout = "";
     else if (action.endsWith("devices")) stdout = `List of devices attached\n${this.devices}`;
     else if (action.includes("shell getprop ro.build.version.sdk")) stdout = "35";
+    else if (action.endsWith("shell getprop ro.hardware")) stdout = "ranchu";
     else if (action.includes("shell wm size")) stdout = "Physical size: 1080x2400";
     else if (action.includes("shell wm density")) stdout = "Physical density: 420";
     else if (action.includes("shell pm list packages")) stdout = this.installed ? "package:com.androperator.operator.dev\n" : "";

@@ -182,6 +182,9 @@ adb kill-server && adb start-server
 
 If more than one target is connected, record the serial you will use and pass `--device <serial>` on every later command.
 
+DroidSim is the exception to the next steps: it cannot run the Operator. Install
+your app on it and open an [app session](api/sessions.md) instead.
+
 <a id="setup-step-install-operator-apk"></a>
 ## 3. Install the Operator APK
 
@@ -357,6 +360,7 @@ Androperator is the hand. The agent is the brain. The agent decides what to do, 
 | `DEVICE_OFFLINE` | Device unreachable | `adb kill-server && adb start-server`, rerun `doctor`. |
 | `MULTIPLE_DEVICES_DEVICE_ID_REQUIRED` | More than one target connected | Pick a serial from `androperator devices`, pass `--device <serial>` to all commands. |
 | `OPERATOR_NOT_INSTALLED` | Expected package missing | `androperator operator setup --apk <path> [--device <serial>]`. |
+| `SESSION_REQUIRED` | DroidSim target with no open session | `androperator session open <package> --device <serial>`. See [app sessions](api/sessions.md). |
 | `OPERATOR_VARIANT_MISMATCH` | Release/debug package mismatch | Pass `--operator-package <installed-package>` or reinstall the intended APK. |
 | `DEVICE_ACCESSIBILITY_NOT_RUNNING` | Handshake returned a runtime failure | `androperator grant-device-permissions [--device <serial>]`, rerun `doctor` and `snapshot`. |
 | `RESULT_ENVELOPE_TIMEOUT` | Broadcast sent, no result envelope arrived | If no correlated log lines were captured, run `doctor` to check version compatibility and accessibility; otherwise re-grant permissions, rerun `snapshot --timeout 5000 --verbose`, and verify `--operator-package`. |

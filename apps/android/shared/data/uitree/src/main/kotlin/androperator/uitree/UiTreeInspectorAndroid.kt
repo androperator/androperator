@@ -1,7 +1,6 @@
 package androperator.uitree
 
 import action.log.Log
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
@@ -9,7 +8,8 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityWindowInfo
 import androperator.accessibilityservice.AccessibilityServiceManager
 import androperator.accessibilityservice.buildUiTree
-import androperator.accessibilityservice.currentAccessibilityService
+import androperator.accessibilityservice.UiAutomationBackend
+import androperator.accessibilityservice.currentUiAutomationBackend
 import androperator.accessibilityservice.toUiAutomatorHierarchyDump
 
 class UiTreeInspectorAndroid(
@@ -22,7 +22,7 @@ class UiTreeInspectorAndroid(
     }
 
     override suspend fun getCurrentUiTree(): UiTree? {
-        val service = accessibilityServiceManager.currentAccessibilityService
+        val service = accessibilityServiceManager.currentUiAutomationBackend
         if (service == null) {
             Log.d("[Operator-UxInspector] Accessibility service is not available")
             return null
@@ -49,7 +49,7 @@ class UiTreeInspectorAndroid(
     }
 
     override suspend fun getUnavailableHierarchyDiagnostics(): UiHierarchyDiagnostics {
-        val service = accessibilityServiceManager.currentAccessibilityService
+        val service = accessibilityServiceManager.currentUiAutomationBackend
             ?: return UiHierarchyDiagnostics(serviceAvailable = false)
         val windows = try {
             service.windows
@@ -62,7 +62,7 @@ class UiTreeInspectorAndroid(
     }
 
     override suspend fun getCurrentWindowMetadata(): UiWindowMetadata? {
-        val service = accessibilityServiceManager.currentAccessibilityService ?: return null
+        val service = accessibilityServiceManager.currentUiAutomationBackend ?: return null
         val activeRoot = service.rootInActiveWindow ?: return null
         val foregroundPackage = activeRoot.packageName?.toString()?.takeIf { it.isNotBlank() }
         val windows =
@@ -95,7 +95,7 @@ class UiTreeInspectorAndroid(
     }
 
     override suspend fun getCurrentUiHierarchyDump(): String? {
-        val service = accessibilityServiceManager.currentAccessibilityService
+        val service = accessibilityServiceManager.currentUiAutomationBackend
         if (service == null) {
             Log.d("[Operator-UxInspector] Accessibility service is not available")
             return null
@@ -114,35 +114,35 @@ class UiTreeInspectorAndroid(
         }
     }
 
-    private fun getDisplayRotation(service: AccessibilityService): Int =
+    private fun getDisplayRotation(service: UiAutomationBackend): Int =
         try {
             val associatedDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 try {
-                    service.display
+                    service.context.display
                 } catch (_: UnsupportedOperationException) {
                     null // Accessibility services need not have a visual display context.
                 }
             } else null
             @Suppress("DEPRECATION")
             val display = associatedDisplay
-                ?: (service.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay
+                ?: (service.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay
             display?.rotation ?: 0
         } catch (e: Exception) {
             0
         }
 
-    private fun getScreenDimensions(service: AccessibilityService): Pair<Int, Int> =
-        getScreenDimensionsFromService(service)
+    private fun getScreenDimensions(service: UiAutomationBackend): Pair<Int, Int> =
+        getScreenDimensionsFromService(service.context)
 
     companion object {
         /**
-         * Returns the screen dimensions from an AccessibilityService.
+         * Returns the screen dimensions from the automation backend's context (an AccessibilityService today).
          * Falls back to (0, 0) if dimensions cannot be determined.
          *
          * For API 30+: Uses WindowMetrics.currentWindowMetrics.bounds
          * For pre-API 30: Uses DisplayMetrics with defaultDisplay.getRealMetrics()
          */
-        fun getScreenDimensionsFromService(service: AccessibilityService): Pair<Int, Int> =
+        fun getScreenDimensionsFromService(service: Context): Pair<Int, Int> =
             try {
                 val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
                 if (windowManager == null) {

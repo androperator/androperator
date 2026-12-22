@@ -1,5 +1,7 @@
 import type { RuntimeConfig } from "./runtimeConfig.js";
 import { runAdb } from "./adbClient.js";
+import { getActiveSession } from "./activeSession.js";
+import { requestSession } from "./sessionTransport.js";
 
 function singleQuoteForDeviceShell(value: string): string {
   // Device-side shell-safe single-quoted literal: 'foo'"'"'bar'
@@ -18,7 +20,7 @@ export function buildBroadcastShellCommand(config: RuntimeConfig, payloadJson: s
 }
 
 /**
- * Dispatch ACTION_AGENT_COMMAND via adb. Payload is passed as a single argv element
+ * Dispatch ACTION_AGENT_COMMAND via adb, or directly to the runner while a session is open. Payload is passed as a single argv element
  * with device-shell-safe quoting. Device receives JSON string for Intent.getStringExtra(payload).
  */
 export async function broadcastAgentCommand(
@@ -27,6 +29,12 @@ export async function broadcastAgentCommand(
   signal?: AbortSignal,
   { foregroundReceiver = true, timeoutMs }: { foregroundReceiver?: boolean; timeoutMs?: number } = {},
 ): Promise<{ success: boolean; stdout: string; stderr: string }> {
+  const session = getActiveSession(config);
+  if (session !== undefined) {
+    await requestSession(session, { type: "execute", payload: payloadJson }, { timeoutMs: timeoutMs ?? 30_000, signal });
+    return { success: true, stdout: "", stderr: "" };
+  }
+
   const shellCommand = buildBroadcastShellCommand(config, payloadJson, foregroundReceiver);
   const redactedShellCommand = buildBroadcastShellCommand(config, "[REDACTED]", foregroundReceiver);
   const result = await runAdb(

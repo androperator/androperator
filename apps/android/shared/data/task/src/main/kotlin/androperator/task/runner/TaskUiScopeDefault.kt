@@ -68,6 +68,9 @@ class TaskUiScopeDefault(
 
     companion object {
         private const val TAG = "[TaskUiScope]"
+        // Together, how long a scrolled container may be absent before it counts as lost: one second.
+        private const val CONTAINER_RETURN_CHECKS = 10
+        private val CONTAINER_RETURN_INTERVAL = 100.milliseconds
         private const val DEBUG_SCROLL_LOGGING = false // Set to true for detailed scroll debugging
     }
 
@@ -793,10 +796,18 @@ class TaskUiScopeDefault(
             return@withRetry result(TaskScrollOutcome.GestureFailed, null, false, "gesture_failed")
         }
         delay(settleDelay)
-        val rawAfter = uiTreeInspector.getCurrentUiTree()
+        var rawAfter = uiTreeInspector.getCurrentUiTree()
             ?: return@withRetry result(TaskScrollOutcome.ContainerLost, null, false, "hierarchy_unavailable")
-        val treeAfter = uiTreeFilterer.filterOnScreenOnly(rawAfter)
-        val observation = identifyScrollScope(scope, treeAfter)
+        var treeAfter = uiTreeFilterer.filterOnScreenOnly(rawAfter)
+        var observation = identifyScrollScope(scope, treeAfter)
+        // Apps can hide a list from accessibility while its panel springs back from the end.
+        var checksLeft = CONTAINER_RETURN_CHECKS
+        while (observation.reason == "container_missing" && checksLeft-- > 0) {
+            delay(CONTAINER_RETURN_INTERVAL)
+            rawAfter = uiTreeInspector.getCurrentUiTree() ?: continue
+            treeAfter = uiTreeFilterer.filterOnScreenOnly(rawAfter)
+            observation = identifyScrollScope(scope, treeAfter)
+        }
         val after = observation.node
         if (after == null) {
             val unavailable = result(
@@ -807,7 +818,12 @@ class TaskUiScopeDefault(
             return@withRetry unavailable
         }
         val afterSignature = leadingChildSignature(after, direction)
+        // Dragging past the end can close the surface that held the list. Its children then change
+        // position without the list having scrolled, so the signatures say nothing about progress.
+        val resized = !isScrollable(after) &&
+            (after.bounds.width != selected.bounds.width || after.bounds.height != selected.bounds.height)
         val progressResult = when {
+            resized -> result(TaskScrollOutcome.Unknown, afterSignature, false, "container_resized")
             before == null || afterSignature == null -> result(TaskScrollOutcome.Unknown, afterSignature, false, "signature_unavailable")
             before == afterSignature -> result(TaskScrollOutcome.NoMovement, afterSignature, true, "signature_unchanged")
             else -> result(TaskScrollOutcome.Moved, afterSignature, true, "signature_changed")

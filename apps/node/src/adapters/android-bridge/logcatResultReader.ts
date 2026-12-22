@@ -6,9 +6,11 @@ import type { RuntimeConfig } from "./runtimeConfig.js";
 import type { ResultEnvelope, TerminalSource } from "../../contracts/result.js";
 import { RESULT_ENVELOPE_PREFIX } from "../../contracts/result.js";
 import { parseTerminalEnvelope } from "./envelopeParser.js";
-import { ERROR_CODES } from "../../contracts/errors.js";
+import { ERROR_CODES, isAndroperatorError } from "../../contracts/errors.js";
 import type { TimeoutDiagnostics, BroadcastDiagnostics } from "../../contracts/errors.js";
 import { formatCommandLine } from "./adbClient.js";
+import { getActiveSession } from "./activeSession.js";
+import { sessionNotRunningError, spawnSessionReader } from "./sessionTransport.js";
 
 export interface LogcatResultOptions {
   commandId: string;
@@ -174,7 +176,8 @@ export async function waitForResultEnvelope(
     Number.isFinite(rawStartupTimeoutMs) && rawStartupTimeoutMs >= 0 ? rawStartupTimeoutMs : 0;
   const deviceArgs = config.deviceId ? ["-s", config.deviceId] : [];
   const args = [...deviceArgs, "logcat", "-v", "time", "-T", "1"];
-  const commandLine = formatCommandLine(config.adbPath, args);
+  const session = getActiveSession(config);
+  const commandLine = session === undefined ? formatCommandLine(config.adbPath, args) : `session ${session.app}`;
 
   return new Promise((resolve) => {
     const correlatedLines: string[] = [];
@@ -300,7 +303,7 @@ export async function waitForResultEnvelope(
       return;
     }
     try {
-      proc = config.runner.spawn(config.adbPath, args);
+      proc = session === undefined ? config.runner.spawn(config.adbPath, args) : spawnSessionReader(session);
       timeline.spawned(proc.pid);
     } catch (error) {
       if (cancelSignal?.aborted) {
@@ -317,6 +320,11 @@ export async function waitForResultEnvelope(
 
 
     const finishExited = (code: number | null, signal: string | null, outputDrainIncomplete = false) => {
+      if (session !== undefined) {
+        const { code: errorCode, message } = sessionNotRunningError(session, "it ended before returning a result");
+        finalize({ ok: false, code: errorCode, error: message });
+        return;
+      }
       const base = `logcat exited before terminal envelope (code=${code ?? "null"}, signal=${signal ?? "null"})`;
       const stderr = stderrBuffer.trim();
       config.logger?.emit({
@@ -419,6 +427,11 @@ export async function waitForResultEnvelope(
         } catch (e) {
           // The close handler owns the exit failure and drains remaining diagnostics.
           if (settled || e === dispatchAfterReaderExitError) return;
+          if (session !== undefined && isAndroperatorError(e)) {
+            broadcastStatus = `error: ${e.message}`;
+            finalize({ ok: false, code: e.code, error: e.message });
+            return;
+          }
           const err = String(e).trim();
           broadcastStatus = `error: ${err}`;
           const diagnostics: BroadcastDiagnostics = {
@@ -539,7 +552,10 @@ export async function waitForResultEnvelope(
     proc.on("error", (error: NodeJS.ErrnoException) => {
       timeline.record("process_error", { processErrorCode: error.code ?? null });
       if (settled) return;
-      if ((error as any).code === "ENOENT") {
+      if (session !== undefined) {
+        const { code, message } = sessionNotRunningError(session, error.message);
+        finalize({ ok: false, code, error: message, diagnostics: { processErrorCode: error.code } });
+      } else if ((error as any).code === "ENOENT") {
         config.logger?.emit({
           ts: new Date().toISOString(),
           level: "debug",

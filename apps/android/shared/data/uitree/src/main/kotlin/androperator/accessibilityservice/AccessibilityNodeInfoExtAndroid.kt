@@ -556,7 +556,7 @@ fun AccessibilityNodeInfo.debugNodeRedacted(): String {
     return "class=$className bounds=$bounds clickable=$isClickable enabled=$isEnabled"
 }
 
-suspend fun AccessibilityService.dispatchSingleTap(
+suspend fun UiAutomationBackend.dispatchSingleTap(
     x: Float,
     y: Float,
 ): Boolean {
@@ -583,7 +583,7 @@ suspend fun AccessibilityService.dispatchSingleTap(
     }
 }
 
-suspend fun AccessibilityService.dispatchLongPress(
+suspend fun UiAutomationBackend.dispatchLongPress(
     x: Float,
     y: Float,
 ): Boolean {
@@ -610,7 +610,7 @@ suspend fun AccessibilityService.dispatchLongPress(
     }
 }
 
-suspend fun AccessibilityService.dispatchSwipe(
+suspend fun UiAutomationBackend.dispatchSwipe(
     startX: Float,
     startY: Float,
     endX: Float,
@@ -643,6 +643,15 @@ suspend fun AccessibilityService.dispatchSwipe(
         if (!accepted && cont.isActive) cont.resume(false)
     }
 }
+
+suspend fun AccessibilityService.dispatchSingleTap(x: Float, y: Float): Boolean =
+    AccessibilityServiceBackend(this).dispatchSingleTap(x, y)
+
+suspend fun AccessibilityService.dispatchLongPress(x: Float, y: Float): Boolean =
+    AccessibilityServiceBackend(this).dispatchLongPress(x, y)
+
+suspend fun AccessibilityService.dispatchSwipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long): Boolean =
+    AccessibilityServiceBackend(this).dispatchSwipe(startX, startY, endX, endY, durationMs)
 
 // Track 1 Migration Additions
 

@@ -3,7 +3,9 @@ package androperator.conformance
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -58,10 +60,13 @@ fun ConformanceApp() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(onOpenList: () -> Unit) {
     var counter by remember { mutableIntStateOf(0) }
     var enabled by remember { mutableStateOf(true) }
+    var note by remember { mutableStateOf("") }
+    var holds by remember { mutableIntStateOf(0) }
 
     Column(
         modifier = Modifier
@@ -98,6 +103,23 @@ fun HomeScreen(onOpenList: () -> Unit) {
         ) {
             Text("Open List")
         }
+        Spacer(modifier = Modifier.height(32.dp))
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it },
+            label = { Text("Note") },
+            singleLine = true,
+            modifier = Modifier.testTag("input_note")
+        )
+        Text(text = "Saved note: $note", modifier = Modifier.testTag("txt_note"))
+        Spacer(modifier = Modifier.height(32.dp))
+        Text(
+            text = "Hold count: $holds",
+            modifier = Modifier
+                .testTag("txt_hold")
+                .combinedClickable(onClick = {}, onLongClick = { holds++ })
+                .padding(16.dp)
+        )
     }
 }
 

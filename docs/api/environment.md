@@ -41,6 +41,8 @@ There is no configuration file layer between the environment variable and the de
 | --- | --- | --- |
 | `ANDROPERATOR_NO_DAEMON` | Exactly `1` bypasses daemon routing; unset/other values do not force bypass. Per-command `--no-daemon` also bypasses. | Inspect direct execution diagnostics; [daemon](daemon.md) |
 | `ANDROPERATOR_EVIDENCE_DIR` | Evidence storage root; default `~/.androperator/evidence`. Blank/whitespace or NUL is rejected. An explicit caller base directory takes precedence. | Inspect returned bundle/session paths and storage errors; [evidence](evidence.md) |
+| `ANDROPERATOR_SESSION_DIR` | Private [app session](sessions.md) records; default `~/.androperator/sessions`. Blank is rejected. A running daemon keeps the value it started with. | Run `androperator session status` |
+| `ANDROPERATOR_SESSION_KEYSTORE_PASSWORD` | Password for the `session open` keystore; default `android`. | `SESSION_RUNNER_BUILD_FAILED` reports a signing failure |
 | `ANDROPERATOR_RUN_ID` | Optional caller log correlation; explicit caller run ID takes precedence. Values are trimmed; invalid/blank values are omitted. Valid IDs are 1..240 characters from letters, digits, dot, underscore, colon and hyphen. | Inspect `runId` in [structured logs](logging.md) |
 
 Emulator tooling also accepts `EMULATOR_PATH`, `SDKMANAGER_PATH` and

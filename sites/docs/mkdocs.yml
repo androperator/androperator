@@ -63,6 +63,7 @@ nav:
       - Snapshot Format: api/snapshot.md
       - Evidence Bundles: api/evidence.md
       - Devices: api/devices.md
+      - App Sessions: api/sessions.md
       - Notifications: api/notifications.md
       - Media Sessions: api/media.md
       - Doctor: api/doctor.md

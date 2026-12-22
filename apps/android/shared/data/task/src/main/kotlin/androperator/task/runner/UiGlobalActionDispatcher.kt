@@ -2,7 +2,7 @@ package androperator.task.runner
 
 import android.accessibilityservice.AccessibilityService
 import androperator.accessibilityservice.AccessibilityServiceManager
-import androperator.accessibilityservice.currentAccessibilityService
+import androperator.accessibilityservice.currentUiAutomationBackend
 
 interface UiGlobalActionDispatcher {
     fun perform(key: UiSystemKey): Boolean
@@ -12,7 +12,7 @@ class UiGlobalActionDispatcherAndroid(
     private val accessibilityServiceManager: AccessibilityServiceManager,
 ) : UiGlobalActionDispatcher {
     override fun perform(key: UiSystemKey): Boolean {
-        val service = accessibilityServiceManager.currentAccessibilityService
+        val service = accessibilityServiceManager.currentUiAutomationBackend
             ?: throw UiActionFailure("SERVICE_UNAVAILABLE", "OperatorAccessibilityService is not running - cannot execute press_key")
 
         val globalAction =

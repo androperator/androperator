@@ -25,7 +25,8 @@
     "README.md",
     "LICENSE",
     "bundled-skills/",
-    "capture-helper/"
+    "capture-helper/",
+    "session-bootstrap/"
   ],
   "engines": {
     "node": ">=24.0.0"

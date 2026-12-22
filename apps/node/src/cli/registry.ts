@@ -301,6 +301,38 @@ Subcommands:
   remediate Inspect connected devices and apply remediation policy
 `;
 
+const HELP_SESSION = `androperator session
+
+Usage:
+  androperator session open <package> [--activity <class>] [--keystore <path>] [--key-alias <alias>] [--operator-apk <path>] [--device <id>]
+  androperator session status [--device <id>]
+  androperator session close [--device <id>]
+
+Options:
+  <package>              Installed app to control. You must hold its signing key. --app <package> also works.
+  --activity <class>     Activity to launch (default: the app's launcher activity)
+  --keystore <path>      Keystore that signed the installed app (default: ~/.android/debug.keystore)
+  --key-alias <alias>    Key alias, required when the keystore holds several keys
+  --operator-apk <path>  Operator APK to run (default: the downloaded APK for --operator-package)
+  --device <id>          Target device serial
+  --timeout <ms>         Time allowed for the runner to start (default: 30000)
+  --output <json|pretty> Output format (default: json)
+
+Notes:
+  - While a session is open, snapshot, click, type and other commands for that device use it automatically.
+  - Commands and results are the same on DroidSim, emulators and physical devices.
+  - DroidSim always needs a session. Elsewhere, use one only when you do not want the installed Operator.
+  - Opening a session restarts the app. Closing it stops the app.
+  - Requires Android SDK build-tools and a platform on this machine.
+  - Set ANDROPERATOR_SESSION_KEYSTORE_PASSWORD when the keystore password is not "android".
+  - Toasts, on-screen logs, recording, notifications, media and wallpaper need the installed Operator.
+
+Examples:
+  androperator session open com.example.app --device <id>
+  androperator snapshot --device <id>
+  androperator session close --device <id>
+`;
+
 const HELP_INSTALL = `androperator install
 
 Usage:
@@ -981,6 +1013,9 @@ const SERVE_FLAG_ALIASES: readonly CliFlagAliasSpec[] = [
   { canonical: "--host", aliases: ["--bind"] },
 ] as const;
 
+const SESSION_OPEN_EXAMPLE = "androperator session open com.example.app --device <id>";
+const SESSION_OPEN_FLAGS = ["--app", "--activity", "--keystore", "--key-alias", "--operator-apk"] as const;
+
 // operator
 COMMANDS["operator"] = {
   name: "operator",
@@ -1045,6 +1080,42 @@ COMMANDS["operator"] = {
           : "Use: androperator operator setup --apk <path>, androperator operator download, or androperator operator remediate",
       });
     }
+  },
+};
+
+// session
+COMMANDS["session"] = {
+  name: "session",
+  group: "Setup",
+  summary: "Control one app you build through its own process, without the installed Operator",
+  documentedFlags: ["--app", "--activity", "--keystore", "--key-alias", "--operator-apk"],
+  supportedFlags: (rest) => rest[0] === "open" || rest[0] === "start" ? [...SESSION_OPEN_FLAGS] : [],
+  flagAliases: CLOSE_TARGET_FLAG_ALIASES,
+  topLevelBlock: `  session open <package> [--device <id>] [--keystore <path>]
+                                            Control one app you build, including on DroidSim
+  session status [--device <id>]            Report the open session and whether it responds
+  session close [--device <id>]             End the session and remove its runner`,
+  help: HELP_SESSION,
+  handler: async ({ rest, format, logger, deviceId, operatorPackage, timeoutMs }) => {
+    const common = { format, logger, deviceId, operatorPackage };
+    const commands = await import("./commands/session.js");
+    const positionals = barePositionalTokens(rest, SESSION_OPEN_FLAGS, []).slice(1);
+    if (rest[0] === "open" || rest[0] === "start") {
+      const value = (flag: string) => getStringOptStrict(rest, flag, [...SESSION_OPEN_FLAGS]);
+      const apps = [...new Set([...positionals, value("--app")].filter(app => app !== undefined))];
+      if (apps.length === 0) throw new UsageError(`session open requires the package of an installed app. Example: ${SESSION_OPEN_EXAMPLE}`);
+      if (apps.length > 1) throw new UsageError(`session open takes one package, received ${apps.join(", ")}`);
+      const app = apps[0];
+      if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(app)) throw new UsageError(`'${app}' is not an Android package name. Example: ${SESSION_OPEN_EXAMPLE}`);
+      return commands.cmdSessionOpen({
+        ...common, app, timeoutMs, activity: value("--activity"), keystore: value("--keystore"),
+        keyAlias: value("--key-alias"), operatorApk: value("--operator-apk"),
+      });
+    }
+    if (rest[0] !== undefined && positionals.length > 0) throw new UsageError(`Unexpected argument for session ${rest[0]}: ${positionals[0]}`);
+    if (rest[0] === "close" || rest[0] === "stop") return commands.cmdSessionClose(common);
+    if (rest[0] === "status") return commands.cmdSessionStatus(common);
+    throw new UsageError(`Use session open <package>, session status, or session close. Example: ${SESSION_OPEN_EXAMPLE}`);
   },
 };
 

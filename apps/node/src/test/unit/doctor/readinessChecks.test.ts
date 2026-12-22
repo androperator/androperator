@@ -36,6 +36,7 @@ describe("checkApkPresence", () => {
 
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
+        runner.queueResult({ code: 0, stdout: "ranchu\n", stderr: "" });
 
         const result = await checkApkPresence(config);
 
@@ -59,6 +60,7 @@ describe("checkApkPresence", () => {
 
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
+        runner.queueResult({ code: 0, stdout: "ranchu\n", stderr: "" });
 
         const result = await checkApkPresence(config);
 
@@ -86,6 +88,7 @@ describe("checkApkPresence", () => {
 
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
         runner.queueResult({ code: 0, stdout: "", stderr: "" });
+        runner.queueResult({ code: 0, stdout: "ranchu\n", stderr: "" });
 
         const result = await checkApkPresence(config);
 

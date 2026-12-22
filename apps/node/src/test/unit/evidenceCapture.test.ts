@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { runExecution } from "../../domain/executions/runExecution.js";
 import { captureScreenshot } from "../../domain/observe/captureScreenshot.js";
 import assert from "node:assert/strict";

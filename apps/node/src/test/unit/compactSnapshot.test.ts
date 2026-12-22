@@ -1,3 +1,4 @@
+import "../support/noRealDevices.js";
 import { shouldCliStdoutForceExitCode1 } from "../../cli/stdoutExitCode.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

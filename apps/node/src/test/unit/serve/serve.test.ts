@@ -1,3 +1,4 @@
+import "../../support/noRealDevices.js";
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import http, { type Server } from "node:http";

@@ -1,6 +1,6 @@
 {
   "name": "@androperator/cli",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "description": "Androperator Node API - reliable Android execution for LLM agents",
   "type": "module",
   "main": "dist/cli/index.js",
